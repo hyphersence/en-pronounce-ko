@@ -718,8 +718,8 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
 }
 .lang-switch a[aria-current="page"]{background:#2451e6;border-color:#2451e6;color:#fff}
 .lang-switch a:not([aria-current="page"]):active{transform:translateY(1px)}
-/* 이 웹 공유하기: 맨 위 오른쪽 컴팩트 보조 버튼 */
-.top-util{display:flex;justify-content:flex-end;margin:0 0 6px}
+/* 이 웹 공유하기: 언어 전환 바 아래 오른쪽 컴팩트 보조 버튼 */
+.top-util{display:flex;justify-content:flex-end;margin:8px 0 8px}
 .share-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
   min-height:44px;padding:6px 14px;border-radius:999px;
@@ -735,9 +735,6 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
 </head>
 <body>
 <main class="wrap">
-  <div class="top-util">
-    <button type="button" class="share-btn" id="shareBtn" aria-label="이 웹 공유하기">📤 공유하기</button>
-  </div>
   <!-- 제휴 배너 슬롯: PARTNER_LINKS.cambly / .speakable / .italki 에 승인 https 주소를 넣으면 그 카드만 켜집니다.
        지금은 스피커블·italki가 켜져 있고, 캠블리는 승인 대기 중이라 숨김 상태입니다. -->
   <aside class="partner-slot" id="partnerSlot" aria-label="영어 회화 제휴 추천" hidden>
@@ -767,6 +764,10 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
     <a href="https://hyphersence.github.io/ja-pronounce-ko/">일본어</a>
     <a href="https://hyphersence.github.io/zh-pronounce-ko/">중국어</a>
   </nav>
+
+  <div class="top-util">
+    <button type="button" class="share-btn" id="shareBtn" aria-label="이 웹 공유하기">📤 공유하기</button>
+  </div>
 
   <div class="lead">
     <div class="shadow-badge">🎙️ 듣고 바로 따라 말하는 스피킹 쉐도잉</div>
