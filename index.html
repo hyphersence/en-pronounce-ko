@@ -593,6 +593,8 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
   border-radius:16px;background:var(--card2);padding:6px;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
+.cap-download-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cap-download-bar .btn{flex:1 1 auto;justify-content:center;min-height:42px;font-size:14px;white-space:nowrap}
 .cap-line{
   display:flex;gap:12px;width:100%;text-align:left;align-items:flex-start;
   background:none;border:0;border-radius:12px;padding:11px 12px;color:var(--ink);
@@ -737,6 +739,7 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
         <button type="button" class="btn toggle-btn" id="tgScroll" aria-pressed="true">자동 스크롤</button>
         <button type="button" class="btn toggle-btn" id="tgRotate" aria-pressed="true">↻ 세로면 가로로 돌리기</button>
         <div class="seg" role="group" aria-label="영상 속도">
+          <button type="button" data-rate="0.5" aria-pressed="false">0.5배</button>
           <button type="button" data-rate="0.75" aria-pressed="false">0.75배</button>
           <button type="button" data-rate="1" aria-pressed="true">1배</button>
           <button type="button" data-rate="1.25" aria-pressed="false">1.25배</button>
@@ -749,6 +752,10 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
       </div>
       <button type="button" class="fs-controls-handle" id="fsControlsBtn" aria-label="재생·자막 조작 창 열기">▲</button>
       </div><!-- /stage-shell: 영상 + 조절 창 묶음 -->
+      <div class="cap-download-bar" id="capDownloadBar" aria-label="스크립트 파일 저장">
+        <button type="button" class="btn" id="dlTxtBtn" disabled>⬇ 스크립트 저장 (.txt)</button>
+        <button type="button" class="btn" id="dlSrtBtn" disabled>⬇ 자막 저장 (.srt)</button>
+      </div>
       <div class="cap-list hide-mean" id="capList" aria-label="한글 발음 자막 목록"></div>
       <p class="yt-note">영상 안에는 <b>큰 한글 자막</b>과 그 <b>밑에 작은 영어</b>가 나와요. 영어는 ‘영어 작게 · 한글 밑’ 버튼으로 켜고 끌 수 있어요.
       <b>자막 크기</b>는 조절 창에서 기종(작은 폰·큰 폰·폴드/태블릿·TV 등)을 고르거나 A−/A+와 슬라이더로 50~200%까지 바꿀 수 있어요.
@@ -5969,8 +5976,92 @@ function captionFailureSummary(errors){
     return f.source + ": " + captionFailureReason(f);
   }).join(" · ");
 }
+/* 스크립트·자막 파일 저장 (.txt / .srt) */
+var dlTxtBtn = document.getElementById("dlTxtBtn");
+var dlSrtBtn = document.getElementById("dlSrtBtn");
+function fmtStamp(sec){
+  if(sec == null || isNaN(sec)) return "";
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  return h ? h + ":" + pad(m) + ":" + pad(s) : pad(m) + ":" + pad(s);
+}
+function fmtSrtTime(sec){
+  if(sec == null || isNaN(sec)) sec = 0;
+  var ms = Math.max(0, Math.round(Number(sec) * 1000));
+  var h = Math.floor(ms / 3600000); ms -= h * 3600000;
+  var m = Math.floor(ms / 60000); ms -= m * 60000;
+  var s = Math.floor(ms / 1000); ms -= s * 1000;
+  function pad(n, w){ n = String(n); while(n.length < (w || 2)) n = "0" + n; return n; }
+  return pad(h) + ":" + pad(m) + ":" + pad(s) + "," + pad(ms, 3);
+}
+function scriptHasTimestamps(){
+  return ytState.captions.some(function(c){ return c.start != null; });
+}
+function scriptFileBase(){
+  if(ytState.videoId) return "en-pronounce-ko_" + ytState.videoId;
+  var t = String(ytState.title || "").trim();
+  if(t && t !== "붙여넣은 자막" && t !== "자막"){
+    var clean = t.replace(/\.(srt|vtt|txt)$/i, "")
+      .replace(/[^0-9A-Za-z가-힣._-]+/g, "-")
+      .replace(/-+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    if(clean) return "en-pronounce-ko_" + clean;
+  }
+  return "en-pronounce-ko-script";
+}
+function buildScriptTxt(){
+  var blocks = ytState.captions.map(function(c){
+    var en = String(c.en || "").trim();
+    var ko = String(c.ko || "").trim();
+    var head = c.start != null ? "[" + fmtStamp(c.start) + "] " + en : en;
+    return ko && ko !== en ? head + "\n" + ko : head;
+  });
+  return "\uFEFF" + blocks.join("\n\n") + "\n";
+}
+function buildScriptSrt(){
+  var out = [];
+  ytState.captions.forEach(function(c){
+    if(c.start == null) return;
+    var start = Math.max(0, Number(c.start) || 0);
+    var end = (c.end != null && c.end > start) ? Number(c.end) : start + 3;
+    out.push((out.length + 1) + "\n" + fmtSrtTime(start) + " --> " + fmtSrtTime(end) + "\n"
+      + String(c.ko || c.en || "").trim() + "\n" + String(c.en || "").trim());
+  });
+  return "\uFEFF" + out.join("\n\n") + "\n";
+}
+function downloadScriptFile(filename, text, mime){
+  var blob = new Blob([text], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){
+    if(a.parentNode) a.parentNode.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1500);
+}
+function setDownloadButtons(enabled){
+  var has = !!enabled && ytState.captions.length > 0;
+  dlTxtBtn.disabled = !has;
+  dlSrtBtn.disabled = !(has && scriptHasTimestamps());
+}
+dlTxtBtn.addEventListener("click", function(){
+  if(dlTxtBtn.disabled || !ytState.captions.length) return;
+  downloadScriptFile(scriptFileBase() + ".txt", buildScriptTxt(), "text/plain;charset=utf-8");
+  toast("스크립트 파일을 저장했어요 (.txt)");
+});
+dlSrtBtn.addEventListener("click", function(){
+  if(dlSrtBtn.disabled || !ytState.captions.length) return;
+  downloadScriptFile(scriptFileBase() + ".srt", buildScriptSrt(), "application/x-subrip;charset=utf-8");
+  toast("자막 파일을 저장했어요 (.srt)");
+});
 function renderCaptions(segments, title, author, onProgress, onDone){
   var token = ++ytState.convertToken;
+  ytState.title = title || "";
+  setDownloadButtons(false);
   ytState.captions = segments.map(function(s){
     return {
       start: s.start, end: s.end, en: s.en,
@@ -6036,6 +6127,7 @@ function renderCaptions(segments, title, author, onProgress, onDone){
     }
     if(ytState.showMeaning) fillMeanings();
     updateOverlay(ytState.activeIdx);
+    setDownloadButtons(true);
     if(onDone) onDone();
   }
   processChunk();
@@ -6420,6 +6512,7 @@ function loadYouTube(urlText){
   capList.innerHTML = "";
   ytState.capLineEls = [];
   ytState.captions = [];
+  setDownloadButtons(false);
   ytState.activeIdx = -1;
   ytState.player = null;
   ytState.playerVideoId = "";
