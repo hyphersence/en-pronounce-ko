@@ -462,8 +462,8 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
   left:50%;transform:translateX(-50%);
   bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   align-items:center;justify-content:center;
-  min-height:46px;min-width:132px;padding:10px 22px;border-radius:999px;border:0;
-  background:rgba(0,0,0,.62);color:#fff;font-size:14.5px;font-weight:800;
+  min-height:46px;min-width:52px;padding:10px 18px;border-radius:999px;border:0;
+  background:rgba(0,0,0,.62);color:#fff;font-size:16px;font-weight:800;line-height:1;
   opacity:.88;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
   box-shadow:0 2px 12px rgba(0,0,0,.4);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -878,7 +878,7 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
         <span id="fsNoticeText"></span>
         <button type="button" class="fs-notice-close" id="fsNoticeClose" aria-label="안내 닫기">✕</button>
       </div>
-      <button type="button" class="fs-controls-handle" id="fsControlsBtn" aria-label="재생·자막 조작 창 열기">▲ 조작 열기</button>
+      <button type="button" class="fs-controls-handle" id="fsControlsBtn" aria-label="재생·자막 조작 창 열기">▲</button>
       </div><!-- /stage-shell: 영상 + 조절 창 묶음 -->
       <div class="cap-list hide-mean" id="capList" aria-label="한글 발음 자막 목록"></div>
       <p class="yt-note"><b>왜 멈췄었냐면</b>, 기기 전체화면으로 바꿀 때 핸드폰이 유튜브 영상을 새로 불러오면서 재생이 끊겼고, 영상 밖 버튼도 전체화면 화면에서 빠져 눌리지 않았어요. 사진은 필요 없어요.
@@ -886,7 +886,7 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
       페이지 스스로는 그 창 밖으로 나갈 수 없고, 진짜 전체화면은 앱이 허락해야 하며 아이폰은 지원하지 않아요.
       그래서 이제는 진짜 전체화면을 먼저 시도하고, 거절당하면 <b>앱 창을 가득 채우면서 왜 끝까지 못 찼는지 화면에 알려드려요.</b>
       세로 화면에서는 가로로 돌려 채우니 폰을 가로로 들어 주세요. 옆으로 눕는 게 싫으면 조절 창의 <b>↻ 세로면 가로로 돌리기</b>를 끄면 세로 그대로 크게 봐요.
-      재생·멈춤·자막 선택 창은 영상 자리를 차지하지 않고 <b>전체화면에서 2초 뒤 아래로 내려가 스스로 사라져요.</b> 다시 보려면 화면 아래 가운데 <b>▲ 조작 열기</b>를 누르세요. 조절 창 위 <b>▼ 숨기기</b>를 누르거나 영상 쪽을 누르면 도로 내려가요.
+      재생·멈춤·자막 선택 창은 영상 자리를 차지하지 않고 <b>전체화면에서 5초 뒤 아래로 내려가 스스로 사라져요.</b> 다시 보려면 화면 아래 가운데 <b>▲</b> 버튼을 누르세요. 조절 창 위 <b>▼ 숨기기</b>를 누르거나 영상 쪽을 누르면 도로 내려가요.
       영상 안에는 <b>큰 한글 자막</b>과 그 <b>밑에 작은 영어</b>가 나와요. 영어는 ‘영어 작게 · 한글 밑’ 버튼으로 켜고 끌 수 있어요.
       나가려면 오른쪽 위 <b>✕ 나가기</b>를 누르세요. 재생은 그대로 이어져요.
       <b>자막 크기</b>는 조절 창에서 기종(작은 폰·큰 폰·폴드/태블릿·TV 등)을 고르거나 A−/A+와 슬라이더로 50~200%까지 바꿀 수 있어요.
@@ -6889,7 +6889,7 @@ var fsControlsBtn = document.getElementById("fsControlsBtn");
 var fsHideBtn = document.getElementById("fsHideBtn");
 var fsControlsEl = document.getElementById("fsControls");
 var controlsHideTimer = null;
-var CONTROLS_HIDE_MS = 2000;   /* 전체화면 조절 창이 스스로 내려가기까지 */
+var CONTROLS_HIDE_MS = 5000;   /* 전체화면 조절 창이 스스로 내려가기까지 */
 var controlsPointerDown = false; /* 조절 창 안을 손가락으로 누르고 있는 중인지 */
 var nativeFsActive = false;   /* 기기 전체화면이 실제로 걸렸는지 */
 var nativeLockFailed = false; /* 가로 회전 잠금이 안 되는 기종인지 */
@@ -6972,7 +6972,7 @@ function scheduleFit(){
     fitPlayerToScreen();
   });
 }
-/* 전체화면 조절 창은 2초 뒤 스스로 아래로 내려가 숨는다.
+/* 전체화면 조절 창은 5초 뒤 스스로 아래로 내려가 숨는다.
    손가락으로 조작 중이거나 슬라이더·선택 상자에 포커스가 있으면 그대로 둔다. */
 function controlsBusy(){
   if(controlsPointerDown) return true;
