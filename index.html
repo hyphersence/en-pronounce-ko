@@ -641,6 +641,19 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
 .yt-note{color:var(--muted);font-size:13px;margin:10px 2px 0}
 .jump-yt{display:inline-block;margin-top:12px;font-weight:800;color:var(--blue);text-decoration:none}
 .jump-yt:hover{text-decoration:underline}
+/* ===== 제휴 배너 슬롯: PARTNER_LINKS에 https 주소를 넣으면 그 카드만 켜져요 ===== */
+.partner-slot{margin-top:20px}
+.partner-slot[hidden],.partner-slot [hidden]{display:none !important}
+.partner-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:640px){.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.partner-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:18px 18px 16px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:border-color .15s ease,transform .15s ease}
+.partner-card:hover{border-color:var(--blue);transform:translateY(-1px)}
+.partner-card:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.partner-tag{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--blue);background:var(--chip);border-radius:999px;padding:3px 10px;margin-bottom:4px}
+.partner-title{font-size:17px;font-weight:800;line-height:1.35;letter-spacing:-.01em;word-break:keep-all}
+.partner-title .arrow{color:var(--blue);margin-left:2px}
+.partner-sub{font-size:13.5px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.partner-disclosure{margin:10px 4px 0;font-size:12px;color:var(--muted);line-height:1.5}
 @media(max-width:480px){
   .card{padding:16px}
   .pbtn{font-size:15.5px}
@@ -830,10 +843,32 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
     </div>
   </section>
 
+  <!-- 제휴 배너 슬롯: PARTNER_LINKS.cambly / .speakable 에 승인 https 주소를 넣으면 그 카드만 켜집니다.
+       지금은 주소가 비어 있어 방문자에게 보이지 않습니다. -->
+  <aside class="partner-slot" id="partnerSlot" aria-label="영어 회화 제휴 추천" hidden>
+    <div class="partner-grid">
+      <a class="partner-card" id="partnerCambly" rel="sponsored noopener noreferrer" target="_blank" hidden>
+        <span class="partner-tag">원어민 1:1 회화</span>
+        <strong class="partner-title">원어민 1:1 회화로 발음 직접 확인하기<span class="arrow" aria-hidden="true"> →</span></strong>
+        <span class="partner-sub">유튜브로 익힌 표현을 실제 대화로 써 보세요</span>
+      </a>
+      <a class="partner-card" id="partnerSpeakable" rel="sponsored noopener noreferrer" target="_blank" hidden>
+        <span class="partner-tag">상황별 영어 표현</span>
+        <strong class="partner-title">상황별 영어 표현 코스 살펴보기<span class="arrow" aria-hidden="true"> →</span></strong>
+        <span class="partner-sub">엄마표·여행·경제 영어 10분 루틴</span>
+      </a>
+    </div>
+    <p class="partner-disclosure">※ 제휴 링크를 통해 결제·가입 시 운영자에게 일정 수수료가 지급될 수 있습니다.</p>
+  </aside>
+
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
+/* ============ 제휴 배너 설정 ============
+   캠블리·스피커블 제휴 승인 주소를 받으면 아래 두 칸에 https:// 주소만 넣으면 돼요.
+   주소가 비어 있는 카드는 숨겨지고, 둘 다 비어 있으면 배너 영역 전체가 숨겨져요. */
+var PARTNER_LINKS = { cambly: '', speakable: '' };
 /* ============ 사전: 단어 | 음절 한글 | IPA | 뜻 ============ */
 var W = {};
 function defWords(block){
@@ -7445,6 +7480,30 @@ document.getElementById("subFile").addEventListener("change", function(ev){
   };
   reader.readAsText(file);
 });
+/* 제휴 배너 슬롯: 주소가 있는 카드만 켜고, 하나도 없으면 통째로 숨겨요 */
+function applyPartnerSlot(){
+  var slot = document.getElementById("partnerSlot");
+  if(!slot) return;
+  var map = { cambly: "partnerCambly", speakable: "partnerSpeakable" };
+  var shown = 0;
+  Object.keys(map).forEach(function(key){
+    var el = document.getElementById(map[key]);
+    if(!el) return;
+    var url = String((typeof PARTNER_LINKS !== "undefined" && PARTNER_LINKS[key]) || "").trim();
+    if(/^https:\/\/[^\s]+$/i.test(url)){
+      el.href = url;
+      el.hidden = false;
+      shown++;
+    } else {
+      el.removeAttribute("href");
+      el.hidden = true;
+    }
+  });
+  slot.hidden = shown === 0;
+  var disc = slot.querySelector(".partner-disclosure");
+  if(disc) disc.hidden = shown === 0;
+}
+applyPartnerSlot();
 updatePlayBtn();
 updateAddressVerdict();
 
