@@ -8989,8 +8989,37 @@ if(input && resultEl) render();
    제외 대상(PK_IGNORE_VISIT)은 /hit/ 대신 읽기 전용 /get/로 숫자만 읽는다. */
 (function(){
   var AB_BASE = "https://abacus.jasoncameron.dev/";
-  var AB = AB_BASE + (window.PK_IGNORE_VISIT ? "get/" : "hit/") + "hyphersence.github.io/";
+  var shouldSkipVisit = !!window.PK_IGNORE_VISIT;
+  var AB = AB_BASE + (shouldSkipVisit ? "get/" : "hit/") + "hyphersence.github.io/";
   var AB_KEY = "en-pronounce-ko";
+  /* 유입 경로 버킷: ?src=miniapp|ref=miniapp → miniapp, 없으면 document.referrer 호스트로 분류.
+     제외 대상(shouldSkipVisit)은 이 /hit/도 절대 호출하지 않는다. */
+  function visitBucket(){
+    try{
+      var q = null; try{ q = new URLSearchParams(location.search); }catch(e){ q = null; }
+      if(q){
+        var v1 = q.get("src"), v2 = q.get("ref");
+        if((v1 && v1.toLowerCase() === "miniapp") || (v2 && v2.toLowerCase() === "miniapp")) return "miniapp";
+      }
+    }catch(e){}
+    var ref = "";
+    try{ ref = document.referrer || ""; }catch(e){ ref = ""; }
+    if(!ref) return "direct";
+    var host = "";
+    try{ host = new URL(ref).hostname.toLowerCase(); }catch(e){ host = String(ref).toLowerCase(); }
+    if(!host) return "direct";
+    if(host.indexOf("google.") >= 0) return "google";
+    if(host.indexOf("naver.") >= 0) return "naver";
+    if(host.indexOf("threads.") >= 0 || host.indexOf("instagram.") >= 0) return "threads";
+    if(host.indexOf("youtube.") >= 0 || host.indexOf("youtu.be") >= 0) return "youtube";
+    return "other";
+  }
+  if(!shouldSkipVisit){
+    try{
+      var bucket = visitBucket();
+      fetch(AB_BASE + "hit/hyphersence.github.io/" + AB_KEY + "-ref-" + bucket, {cache: "no-store"});
+    }catch(e){}
+  }
   var GC = "https://hyphersence.goatcounter.com";
   var GC_PATH = "/en-pronounce-ko";
   var foot = document.getElementById("visitFoot");
