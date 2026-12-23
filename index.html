@@ -764,6 +764,9 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
   --pk-t1:#fca5a5; --pk-t2:#fcd34d; --pk-t3:#6ee7b7; --pk-t4:#93c5fd; --pk-t5:#cbd5e1;
 }
 .pk-syl{ position:relative; display:inline-block; line-height:1.08; }
+/* 영어: 글자 위 r·l·th 영문 라벨/밑줄은 쓰지 않는다 (한글 표기 자체로 발음) */
+.pk-has-ph{ padding-top:0 !important; border-bottom:0 !important; }
+.pk-has-ph::before{ display:none !important; content:none !important; }
 .pk-has-ph{ padding-top:.52em; }
 .pk-has-ph::before{
   content:attr(data-ph); position:absolute; left:50%; top:0; transform:translateX(-50%);
@@ -953,7 +956,7 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
           <button type="button" data-rate="1.25" aria-pressed="false">1.25배</button>
         </div>
       </div>
-      <p class="pk-legend" id="pkLegend" aria-label="발음 표기 범례"><span>작은글=약화</span><span aria-hidden="true">·</span><span><b class="pk-lg-tie">‿</b>=연음</span><span aria-hidden="true">·</span><span><b class="pk-lg-r">r</b>·<b class="pk-lg-l">l</b>·<b class="pk-lg-th">th</b> 표시</span></p>
+      <p class="pk-legend" id="pkLegend" aria-label="발음 표기 범례"><span>작은글=약화</span><span aria-hidden="true">·</span><span><b class="pk-lg-tie">‿</b>=연음</span></p>
       </div><!-- /fs-controls -->
       <div class="fs-notice" id="fsNotice" role="status">
         <span id="fsNoticeText"></span>
@@ -1047,6 +1050,411 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
+/* ===== EN SPOKEN CORE: CMU ARPAbet → 실제 미국식 말소리 한글 ===== */
+(function(global){
+'use strict';
+var ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&()*+,-.:;=?@";
+var CONS = ['B','CH','D','DH','F','G','HH','JH','K','L','M','N','NG','P','R','S','SH','T','TH','V','W','Y','Z','ZH'];
+var VOWELS = ['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW'];
+var TOK = {};
+(function(){
+  for (var i=0;i<CONS.length;i++) TOK[ALPHABET.charAt(i)] = { c: CONS[i], v:false };
+  var k = CONS.length;
+  for (var vi=0; vi<VOWELS.length; vi++) for (var s=0; s<3; s++){ TOK[ALPHABET.charAt(k++)] = { c: VOWELS[vi], v:true, st:s }; }
+})();
+
+var CHO = {'ㄱ':0,'ㄲ':1,'ㄴ':2,'ㄷ':3,'ㄸ':4,'ㄹ':5,'ㅁ':6,'ㅂ':7,'ㅃ':8,'ㅅ':9,'ㅆ':10,'ㅇ':11,'ㅈ':12,'ㅉ':13,'ㅊ':14,'ㅋ':15,'ㅌ':16,'ㅍ':17,'ㅎ':18};
+var JUNG = {'ㅏ':0,'ㅐ':1,'ㅑ':2,'ㅒ':3,'ㅓ':4,'ㅔ':5,'ㅕ':6,'ㅖ':7,'ㅗ':8,'ㅘ':9,'ㅙ':10,'ㅚ':11,'ㅛ':12,'ㅜ':13,'ㅝ':14,'ㅞ':15,'ㅟ':16,'ㅠ':17,'ㅡ':18,'ㅢ':19,'ㅣ':20};
+var JONG = {'':0,'ㄱ':1,'ㄲ':2,'ㄳ':3,'ㄴ':4,'ㄵ':5,'ㄶ':6,'ㄷ':7,'ㄹ':8,'ㄺ':9,'ㄻ':10,'ㄼ':11,'ㄽ':12,'ㄾ':13,'ㄿ':14,'ㅀ':15,'ㅁ':16,'ㅂ':17,'ㅄ':18,'ㅅ':19,'ㅆ':20,'ㅇ':21,'ㅈ':22,'ㅊ':23,'ㅋ':24,'ㅌ':25,'ㅍ':26,'ㅎ':27};
+function comp(cho, jung, jong){
+  return String.fromCharCode(0xAC00 + (CHO[cho]||0)*588 + (JUNG[jung]||0)*28 + (JONG[jong||'']||0));
+}
+
+/* 단어별 손질 (한국어 관습상 굳은 표기·불규칙) */
+var OVERRIDES = {
+  want:'원트', wants:'원츠', wanted:'원티드', wanting:'원팅', wanna:'와너',
+  night:'나잇', nights:'나잇츠', tonight:'투나잇',
+  good:'굿', goods:'굿즈', did:'딛',
+  what:'왓', "what's":'왓츠', "what're":'와러', without:'위다웃',
+  check:'체크', hello:'헬로우',
+  probably:'프랍블리', comfortable:'컴프터블',
+  "didn't":'디든트', student:'스튜던트', sure:'슈어', because:'비커즈', on:'온'
+};
+
+var RAW = null, DICT = null, cache = Object.create(null);
+
+function setRaw(raw){
+  RAW = raw || '';
+  DICT = Object.create(null);
+  var lines = RAW.split('\n');
+  for (var i=0;i<lines.length;i++){
+    var ln = lines[i]; var sp = ln.indexOf(' ');
+    if (sp > 0) DICT[ln.slice(0,sp)] = ln.slice(sp+1);
+  }
+  cache = Object.create(null);
+}
+function has(word){ return !!(DICT && DICT[word]); }
+function getPhones(word){
+  if (!DICT) return null;
+  var enc = DICT[word];
+  if (!enc) return null;
+  var out = [];
+  for (var i=0;i<enc.length;i++){ var t = TOK[enc.charAt(i)]; if (!t) return null; out.push({ c:t.c, v:t.v, st:t.st||0 }); }
+  return out;
+}
+
+var IPA_C = {B:'b',CH:'tʃ',D:'d',DH:'ð',F:'f',G:'ɡ',HH:'h',JH:'dʒ',K:'k',L:'l',M:'m',N:'n',NG:'ŋ',P:'p',R:'r',S:'s',SH:'ʃ',T:'t',TH:'θ',V:'v',W:'w',Y:'j',Z:'z',ZH:'ʒ',FLAP:'ɾ'};
+var IPA_V = {AA:'ɑ',AE:'æ',AH:'ʌ',AO:'ɔ',AW:'aʊ',AY:'aɪ',EH:'ɛ',ER:'ɜr',EY:'eɪ',IH:'ɪ',IY:'i',OW:'oʊ',OY:'ɔɪ',UH:'ʊ',UW:'u'};
+function ipaIshVowel(ch){ return 'aeiouæɑɔəɜɛɪʊʌ'.indexOf(ch) >= 0; }
+function ipaOf(P){
+  var arr = [];
+  for (var i=0;i<P.length;i++){
+    var p = P[i];
+    if (p.flap){ arr.push('ɾ'); continue; }
+    if (p.v){
+      var v = IPA_V[p.c] || p.c;
+      if (p.c === 'AH' && p.st === 0) v = 'ə';
+      if (p.c === 'ER' && p.st === 0) v = 'ər';
+      arr.push(v);
+      if (p.st === 1 || p.st === 2){
+        var pos = arr.length - 1;
+        while (pos > 0 && !ipaIshVowel(arr[pos-1].charAt(0)) && arr[pos-1] !== 'ˈ' && arr[pos-1] !== 'ˌ') pos--;
+        arr.splice(pos, 0, p.st === 1 ? 'ˈ' : 'ˌ');
+      }
+    } else arr.push(IPA_C[p.c] || p.c);
+  }
+  return arr.join('');
+}
+
+var SOFT = {B:'ㅂ',CH:'ㅊ',D:'ㄷ',DH:'ㄷ',F:'ㅍ',G:'ㄱ',HH:'ㅎ',JH:'ㅈ',K:'ㅋ',L:'ㄹ',M:'ㅁ',N:'ㄴ',P:'ㅍ',R:'ㄹ',S:'ㅅ',SH:'ㅅ',T:'ㅌ',TH:'ㅆ',V:'ㅂ',Z:'ㅈ',ZH:'ㅈ'};
+var EPEN = {B:'브',CH:'츠',D:'드',DH:'드',F:'프',G:'그',HH:'흐',JH:'즈',K:'크',L:'를',M:'므',N:'느',NG:'응',P:'프',R:'르',S:'스',SH:'슈',T:'트',TH:'쓰',V:'브',Z:'즈',ZH:'즈'};
+var FRIC = {F:1,V:1,TH:1,DH:1,S:1,Z:1,SH:1,ZH:1,HH:1};
+var STOP_NAS = {P:1,B:1,T:1,D:1,K:1,G:1,M:1,N:1,NG:1,L:1};
+var FINAL_SYL = {S:'스',Z:'즈',F:'프',V:'브',SH:'시',CH:'치',JH:'지',TH:'쓰',DH:'드',T:'트',D:'드',K:'크',P:'프',B:'브',G:'그',HH:'흐'};
+var NASAL_LIQ = {M:1,N:1,NG:1,L:1};
+
+function isShortVowel(v){
+  return v==='AE'||v==='EH'||v==='IH'||v==='UH'||v==='AH'||v==='AA';
+}
+function finalIsCoda(c, v, rhotic){
+  var short = isShortVowel(v) && !rhotic;
+  if (c==='M') return 'ㅁ';
+  if (c==='N') return 'ㄴ';
+  if (c==='NG') return 'ㅇ';
+  if (c==='L') return 'ㄹ';
+  if (c==='T') return (v==='AW' || short) ? 'ㅅ' : null;
+  if (c==='K') return short ? 'ㄱ' : null;
+  if (c==='P' || c==='B') return (short || v==='IY') ? 'ㅂ' : null;
+  if (c==='G') return (short && (v==='IH' || v==='AE')) ? 'ㄱ' : null;
+  return null;
+}
+
+/* 모음 → 한글 모음(들). 두 글자면 [첫, 둘] */
+function vowelChars(v, st, glide, openOW){
+  var j, two = null;
+  if (v==='EY'){ j='ㅔ'; two='ㅣ'; }
+  else if (v==='AY'){ j='ㅏ'; two='ㅣ'; }
+  else if (v==='OY'){ j='ㅗ'; two='ㅣ'; }
+  else if (v==='AW'){ j='ㅏ'; two='ㅜ'; }
+  else if (v==='OW'){ j='ㅗ'; if (openOW) two='ㅜ'; }
+  else if (v==='AA') j='ㅏ';
+  else if (v==='AE') j = (st===0) ? 'ㅓ' : 'ㅐ';
+  else if (v==='AH') j='ㅓ';
+  else if (v==='AO') j='ㅗ';
+  else if (v==='EH') j='ㅔ';
+  else if (v==='ER') j='ㅓ';
+  else if (v==='IH') j='ㅣ';
+  else if (v==='IY') j='ㅣ';
+  else if (v==='UH') j='ㅜ';
+  else if (v==='UW') j='ㅜ';
+  else j='ㅓ';
+  if (glide==='y'){
+    if (v==='UW') j='ㅠ';
+    else if (v==='AH') j='ㅕ';
+    else if (v==='AH'||v==='ER') j='ㅕ';
+    else if (v==='EH') j='ㅖ';
+    else if (v==='AE') j='ㅒ';
+    else if (v==='AA') j='ㅑ';
+    else if (v==='AO') j='ㅛ';
+    else if (v==='OW') j='ㅛ';
+    else if (v==='EY'){ j='ㅖ'; two='ㅣ'; }
+    else if (v==='AY'){ j='ㅑ'; two='ㅣ'; }
+    else if (v==='IY'||v==='IH'){ j='ㅣ'; }
+    else if (v==='UH') j='ㅠ';
+  } else if (glide==='w'){
+    if (v==='AA') j='ㅘ';
+    else if (v==='AE') j='ㅙ';
+    else if (v==='AH') j='ㅝ';
+    else if (v==='AO') j='ㅝ';
+    else if (v==='ER') j='ㅝ';
+    else if (v==='EH') j='ㅞ';
+    else if (v==='IH'||v==='IY') j='ㅟ';
+    else if (v==='UH'||v==='UW') j='ㅜ';
+    else if (v==='OW') j='ㅝ';
+    else if (v==='EY'){ j='ㅞ'; two='ㅣ'; }
+    else if (v==='AY'){ j='ㅘ'; two='ㅣ'; }
+    else if (v==='AW'){ j='ㅘ'; two='ㅜ'; }
+  }
+  return two ? [j, two] : [j];
+}
+
+function buildWord(word, phIn){
+  var P = [];
+  for (var i=0;i<phIn.length;i++) P.push({ c: phIn[i].c, v: phIn[i].v, st: phIn[i].st||0, flap:false });
+
+  /* 1) 단어 안 플랩 T/D */
+  for (i=1;i<P.length-1;i++){
+    if ((P[i].c==='T' || P[i].c==='D') && P[i-1].v && P[i+1].v){
+      var ps = P[i-1].st, ns = P[i+1].st, nv = P[i+1].c;
+      if (ps === 1 && (ns === 0 || ns === 2)){
+        var n2 = P[i+2] ? P[i+2].c : '', n3 = P[i+3] ? P[i+3].c : '';
+        var skip = false;
+        if (P[i].c==='D' && nv==='AH' && (n2==='N' || n2==='L' || n2==='T')) skip = true;
+        if (P[i].c==='T' && nv==='AH' && n2==='N') skip = true;
+        if (nv==='AH' && n2==='N' && n3==='T') skip = true;
+        if (!skip) P[i] = { c:'FLAP', v:false, st:0, flap:true };
+      }
+    }
+  }
+
+  /* 2) 음절 뼈대 */
+  var S = [], cur = null, pending = [];
+  for (i=0;i<P.length;i++){
+    var p = P[i];
+    if (p.v){ cur = { v:p.c, st:p.st, pre:pending.slice(), gap:[] }; S.push(cur); pending = []; }
+    else if (cur) cur.gap.push(p.c);
+    else pending.push(p.c);
+  }
+  if (!S.length) return null;
+
+  var out = [];
+  function emit(ch, weak){ out.push({ ch: ch, weak: !!weak }); }
+
+  /* 3) 음절별 초성·받침 배분 */
+  var plan = [];
+  for (i=0;i<S.length;i++){
+    var s = S[i];
+    var hasNext = i < S.length-1;
+    var gap = s.gap.slice();
+    var rhotic = false;
+    var coda = '';
+    var eptsBeforeNext = [];
+    var nextOnset = null, nextGlide = null, nextFlap = false;
+    var syllabic = null; // 'L'|'N'
+    var finalExtras = [];
+    var flapOnset = false;
+    var syllabicForcedEu = false;
+
+    if (hasNext){
+      // 모음 사이 R → 다음 초성 ㄹ (rhotic)
+      if (gap.length && gap[0] === 'R'){
+        rhotic = true;
+        gap = gap.slice(1);
+        if (gap.length === 0){ nextOnset = 'L'; }
+      }
+      var nextV = S[i+1].v;
+      if (gap.length === 1 && gap[0] === 'W' && (s.v === 'AH' || s.v === 'IH') && s.st === 0){
+        s.v = 'UW'; s.st = 2; s._keepWeak = true; gap = [];
+      }
+      if (gap.length === 0){
+        // 모음이 바로 이어짐: ER이면 r 연음(디퍼런트, 에버리, 워리드)
+        if (s.v === 'ER') nextOnset = 'L';
+      } else if (gap.length === 1 && gap[0] === 'FLAP'){ nextFlap = true; }
+      else if (gap.length === 1 && gap[0] === 'NG'){ coda = 'ㅇ'; }
+      else if (gap.length === 1 && gap[0] === 'L'){
+        coda = 'ㄹ'; nextOnset = 'L';
+      }
+      else if (gap.length === 1){
+        nextOnset = gap[0];
+      } else if (gap.length === 2 && gap[1] === 'L' && STOP_NAS[gap[0]] && gap[0] !== 'L'){
+        // C + L (reply 리플라이, problem 프라블럼): C+ㅡ+L 음절 + L 초성
+        eptsBeforeNext = [{ c:gap[0], l:1 }]; nextOnset = 'L';
+      } else if (gap.length === 2 && (gap[1] === 'Y' || gap[1] === 'W') && gap[0] !== 'L'){
+        nextOnset = gap[0]; nextGlide = gap[1].toLowerCase();
+      } else {
+        var arr = gap.slice();
+        var first = arr[0];
+        var ck = (first==='M')?'ㅁ':(first==='N')?'ㄴ':(first==='NG')?'ㅇ':(first==='L')?'ㄹ':
+                 (first==='K' && isShortVowel(s.v))?'ㄱ':(first==='T' && isShortVowel(s.v))?'ㅅ':
+                 (first==='P' && isShortVowel(s.v))?'ㅂ':((first==='B') && isShortVowel(s.v))?'ㅂ':
+                 (first==='G' && isShortVowel(s.v) && (s.v==='IH'||s.v==='AE'))?'ㄱ':'';
+        if (ck && arr.length >= 2){ coda = ck; arr = arr.slice(1); }
+        if (arr.length === 1 && arr[0] === 'FLAP'){ nextFlap = true; }
+        else if (arr.length === 1 && arr[0] === 'NG'){ coda = 'ㅇ'; }
+        else if (arr.length === 1){
+          nextOnset = arr[0];
+        } else if (arr.length >= 2){
+          var rest = arr.slice();
+          var gl = null;
+          if (rest[rest.length-1] === 'W' || rest[rest.length-1] === 'Y') gl = rest.pop().toLowerCase();
+          var onsetC = rest.length ? rest[rest.length-1] : null;
+          if (rest.length) rest = rest.slice(0, rest.length-1);
+          if (onsetC === 'L' && gl === null && rest.length === 1 && STOP_NAS[rest[0]] && rest[0] !== 'L'){
+            eptsBeforeNext = [{ c:rest[0], l:1, gy:(rest[0]==='SH') }]; nextOnset = 'L';
+          } else if (onsetC === 'L' && gl === null && rest.length === 1 && (rest[0]==='SH'||rest[0]==='CH'||rest[0]==='ZH'||rest[0]==='JH')){
+            eptsBeforeNext = [{ c:rest[0], l:1, gy:(rest[0]==='SH') }]; nextOnset = 'L';
+          } else {
+            eptsBeforeNext = rest;
+            nextOnset = onsetC;
+            nextGlide = gl;
+          }
+        }
+      }
+    } else {
+      /* 마지막 음절 꼬리 */
+      var t = gap.slice();
+      var hadR = false;
+      for (var k=0;k<t.length;k++) if (t[k] === 'R'){ hadR = true; }
+      if (hadR){ t = t.filter(function(c){ return c !== 'R'; }); rhotic = true; }
+      if (t.length === 0){ /* open / rhotic open */ }
+      else if (t.length === 1 && t[0] === 'FLAP'){ finalExtras.push('ㄹ'); }
+      else if (t.length === 1){
+        var c0 = t[0];
+        if ((c0 === 'L' || c0 === 'N') && (s.v === 'AH' || s.v === 'IH') && s.st === 0){ syllabic = c0; }
+        else {
+          var fcy = finalIsCoda(c0, s.v, rhotic);
+          if (fcy) coda = fcy;
+          else finalExtras.push(FINAL_SYL[c0] || EPEN[c0] || '');
+        }
+      } else if (t.length === 2 && t[0] === 'T' && t[1] === 'S'){ if (isShortVowel(s.v)) coda = 'ㅅ'; finalExtras.push('츠'); }
+      else if (t.length >= 2 && t[t.length-1] === 'Z' && t[t.length-2] === 'D'){
+        var hz = t.slice(0, t.length-2);
+        if (hz.length && (hz[0]==='N'||hz[0]==='M'||hz[0]==='L'||hz[0]==='NG')){
+          coda = hz[0]==='N'?'ㄴ':hz[0]==='M'?'ㅁ':hz[0]==='L'?'ㄹ':'ㅇ';
+          for (var h2=1; h2<hz.length; h2++) finalExtras.push(EPEN[hz[h2]] || '');
+        } else { for (var h3=0; h3<hz.length; h3++) finalExtras.push(EPEN[hz[h3]] || ''); }
+        finalExtras.push('즈');
+      } else if ((s.v === 'AH' || s.v === 'IH') && s.st === 0 && t[0] === 'N' && (t[1] === 'T' || t[1] === 'D') && /n't$/.test(word)){
+        syllabic = 'N'; coda = 'ㄴ'; syllabicForcedEu = true;
+        finalExtras.push(t[1] === 'T' ? '트' : '드');
+        for (var h4=2; h4<t.length; h4++) finalExtras.push(EPEN[t[h4]] || '');
+      } else if ((s.v === 'AH' || s.v === 'IH') && s.st === 0 && t.length >= 2 && t[0] === 'N' && (t[1] === 'T' || t[1] === 'D')){
+        coda = 'ㄴ';
+        finalExtras.push(t[1] === 'T' ? '트' : '드');
+        for (var h5=2; h5<t.length; h5++) finalExtras.push(EPEN[t[h5]] || '');
+      } else {
+        var head = t.slice(0, t.length-1), last = t[t.length-1];
+        var h = 0;
+        if (head.length && (NASAL_LIQ[head[0]] || (STOP_NAS[head[0]] && isShortVowel(s.v) && !rhotic))){
+          var hc = head[0];
+          coda = hc==='M'?'ㅁ':hc==='N'?'ㄴ':hc==='NG'?'ㅇ':hc==='L'?'ㄹ':hc==='K'?'ㄱ':hc==='T'?'ㅅ':hc==='P'?'ㅂ':hc==='B'?'ㅂ':hc==='G'?'ㄱ':'';
+          h = 1;
+        }
+        for (; h<head.length; h++) finalExtras.push(EPEN[head[h]] || '');
+        finalExtras.push(FINAL_SYL[last] || EPEN[last] || '');
+      }
+      /* rhotic 뒤 약한 '어' (where 웨어, here 히어) */
+      if (rhotic && (s.v === 'EH' || s.v === 'IH' || s.v === 'IY' || s.v === 'AY' || s.v === 'EY') && !finalExtras.length && !coda){
+        finalExtras.push('어');
+      }
+    }
+    plan.push({ s:s, coda:coda, eptsBeforeNext:eptsBeforeNext, nextOnset:nextOnset, nextGlide:nextGlide,
+                nextFlap:nextFlap, syllabic:syllabic, syllabicForcedEu:!!syllabicForcedEu, finalExtras:finalExtras, flapOnset:flapOnset, rhotic:rhotic });
+  }
+
+  /* 4) 출력 */
+  var carryOnset = null, carryGlide = null, carryEpts = [], carryFlap = false;
+  for (i=0;i<plan.length;i++){
+    var pl = plan[i], s = pl.s;
+    // 초성 준비
+    var epts, onsetC, glide;
+    if (i === 0){
+      epts = []; onsetC = null; glide = null;
+      var pre = s.pre.slice();
+      if (pre.length && (pre[pre.length-1] === 'W' || pre[pre.length-1] === 'Y')) glide = pre.pop().toLowerCase();
+      if (pre.length === 0){ }
+      else if (pre.length === 1) onsetC = pre[0];
+      else if (pre.length === 2 && pre[1] === 'L' && SOFT[pre[0]]){
+        emit(comp(SOFT[pre[0]], 'ㅡ', 'ㄹ'), false); onsetC = 'L';
+      }
+      else { epts = pre.slice(0, pre.length-1); onsetC = pre[pre.length-1]; }
+    } else {
+      epts = carryEpts; onsetC = carryOnset; glide = carryGlide;
+    }
+    var isFlap = carryFlap || (onsetC === 'FLAP');
+    if (onsetC === 'FLAP') onsetC = null;
+    if (onsetC === 'W'){ onsetC = null; if (glide !== 'y') glide = 'w'; }
+    if (onsetC === 'Y'){ onsetC = null; if (glide !== 'w') glide = 'y'; }
+    if (onsetC === 'SH'){ onsetC = 'S'; if (!glide) glide = 'y'; }
+    for (var e=0;e<epts.length;e++){
+      var tk = epts[e];
+      if (tk && tk.l){ var jj = tk.gy ? 'ㅕ' : ((tk.c==='CH'||tk.c==='JH'||tk.c==='ZH') ? 'ㅓ' : 'ㅡ'); emit(comp(SOFT[tk.c] || 'ㅇ', jj, 'ㄹ'), false); }
+      else emit(EPEN[tk] || '', false);
+    }
+    var cho = '';
+    if (onsetC) cho = SOFT[onsetC] || '';
+    if (isFlap) cho = 'ㄹ';
+    if (glide === 'y' && cho){
+      if (cho === 'ㅌ') cho = 'ㅊ';
+      else if (cho === 'ㄷ') cho = 'ㅈ';
+      else if (cho === 'ㅅ') cho = 'ㅅ';
+    }
+    if (glide === 'w' && cho === 'ㄱ') cho = 'ㄱ';
+    if (glide === 'w' && cho === 'ㅎ') cho = 'ㅎ';
+    if (!cho) cho = 'ㅇ';
+
+    /* 현재 음절 모음 결정 */
+    var openOW = false;
+    if (s.v === 'OW' && !pl.coda && !pl.syllabic && pl.finalExtras.length === 0){
+      if (i === plan.length-1) openOW = true;
+      else if (!pl.nextOnset && !pl.nextFlap && pl.eptsBeforeNext.length === 0) openOW = true;
+    }
+    var weak = s._keepWeak || ((s.st === 0) && (s.v === 'AH' || s.v === 'ER' || s.v === 'IH' || s.v === 'AE'));
+
+    if (pl.syllabic){
+      var sc = pl.syllabic === 'L' ? 'ㄹ' : 'ㄴ';
+      var affr = onsetC && (onsetC==='CH'||onsetC==='JH'||onsetC==='SH'||onsetC==='ZH');
+      if (glide || affr){ var vcs = vowelChars('AH', 0, glide, false); emit(comp(cho, vcs[0], sc), weak); }
+      else if (isFlap){ emit(comp(cho, 'ㅓ', sc), false); }
+      else if (!onsetC){ emit(comp(cho, 'ㅓ', sc), false); }
+      else if (onsetC && NASAL_LIQ[onsetC] && !pl.syllabicForcedEu){ emit(comp(cho, 'ㅓ', sc), false); }
+      else { emit(comp(cho, 'ㅡ', sc), false); }
+    } else {
+      var vc = vowelChars(s.v, s.st, glide, openOW);
+      if (vc.length === 1){
+        emit(comp(cho, vc[0], pl.coda || ''), weak);
+      } else {
+        emit(comp(cho, vc[0], ''), weak);
+        emit(comp('ㅇ', vc[1], pl.coda || ''), false);
+      }
+    }
+    for (var fe=0; fe<pl.finalExtras.length; fe++) emit(pl.finalExtras[fe], false);
+
+    /* 다음 음절로 넘길 것 */
+    if (i < plan.length-1){
+      carryEpts = pl.eptsBeforeNext;
+      carryFlap = pl.nextFlap;
+      carryOnset = pl.nextOnset;
+      carryGlide = pl.nextGlide;
+    }
+  }
+  return out;
+}
+function glassOnset(c){ return c && (c==='P'||c==='B'||c==='T'||c==='D'||c==='K'||c==='G'||c==='S'||c==='Z'||c==='F'||c==='V'||c==='SH'||c==='CH'||c==='JH'||c==='TH'||c==='DH'||c==='HH'); }
+
+function convertWord(word){
+  if (cache[word]) return cache[word];
+  var ph = getPhones(word);
+  if (!ph) return null;
+  var P = ph.map(function(p){ return { c:p.c, v:p.v, st:p.st, flap:false }; });
+  var res = null;
+  if (OVERRIDES[word]){
+    var ov = OVERRIDES[word].split('');
+    res = { syl: ov, weak: [], ipa: ipaOf(P), cmu:true };
+  } else {
+    var out = buildWord(word, ph);
+    if (!out || !out.length) return null;
+    var syls = [], weak = [];
+    for (var i=0;i<out.length;i++){ syls.push(out[i].ch); if (out[i].weak) weak.push(i); }
+    res = { syl: syls, weak: weak, ipa: ipaOf(P), cmu:true };
+  }
+  cache[word] = res;
+  return res;
+}
+
+global.EN_SPOKEN = { setRaw: setRaw, has: has, convertWord: convertWord, getPhones: getPhones };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ============ 제휴 배너 설정 ============
    캠블리·스피커블·italki 제휴 승인 주소를 받으면 아래 칸에 https:// 주소만 넣으면 돼요.
    주소가 비어 있는 카드는 숨겨지고, 모두 비어 있으면 배너 영역 전체가 숨겨져요. */
@@ -1835,11 +2243,11 @@ nice to meet you|나이스 터 미츄|만나서 반가워요|meet you의 t+y가 
 thank you|땡큐|고마워요|thank의 k와 you의 y가 합쳐져 '큐'로 들려요.
 thank you very much|땡큐 베리 머치|정말 감사합니다|thank you는 '땡큐'로 붙어 들려요.
 thanks a lot|땡크서 랏|정말 고마워요|thanks의 s가 a와 이어져 '땡크서'로 들려요.
-where are you from|웨라유 프럼|어디에서 오셨어요?|where are가 '웨라'로, you는 약하게 붙어요.
-what are you doing|와라유 두잉|뭐 하고 있어요?|what are가 '와라'로 이어져요.
+where are you from|웨어러유 프럼|어디에서 오셨어요?|where are가 '웨어러'로 이어지고, you는 약하게 붙어요.
+what are you doing|워러유 두잉|뭐 하고 있어요?|what are가 '워러'로 이어지고 you는 약하게 붙어요.
 what is your name|왓츠여 네임|이름이 뭐예요?|what's의 츠 소리에 your가 약하게 '여'로 붙어요.
 my name is|마 네임이스|제 이름은 ~예요|name is가 이어져 '네임이스'로 붙어 들려요.
-i don't know|아이 돈노우|몰라요|don't의 t가 다음 자음 앞에서 거의 사라져 '돈노우'로 들려요.
+i don't know|아이 더노우|몰라요|don't의 t가 사라지고 do가 약해져 '더노우'로 들려요.
 i don't understand|아이 돈언더스탠드|이해가 안 돼요|don't의 t가 사라지고 under와 이어져요.
 can you help me|캐뉴 헬프 미|저 좀 도와주실 수 있어요?|can you가 '캐뉴'로 붙어 들려요.
 could you help me|쿠쥬 헬프 미|저 좀 도와주시겠어요?|could you의 d+y가 합쳐져 '쥬'가 돼요.
@@ -1851,10 +2259,11 @@ i want to go home|아이 워너 고우 호움|집에 가고 싶어요|want to는
 i'm going to call you later|아임 거너 콜유 레이털|나중에 전화할게요|going to는 '거너(gonna)'로 줄여 말해요.
 did you eat|디쥬 잇|밥 먹었어요?|did you의 d+y가 합쳐져 '쥬'가 돼요.
 did you see it|디쥬 시잇|그거 봤어요?|did you는 '디쥬'로 붙어 들려요.
-turn it off|터니토프|그거 꺼 주세요|turn it off가 전부 이어져 '터니토프'가 돼요.
-pick it up|피키텁|그거 집어 주세요|pick it up이 이어져 '피키텁'으로 들려요.
-check it out|체키타웃|이거 한번 봐요|check it out이 이어져 '체키타웃'이 돼요.
-let me know|렘미 노우|알려 주세요|let me는 '렘미(lemme)'로 줄여 말해요.
+turn it off|터니러프|그거 꺼 주세요|turn it off의 t가 모음 사이에서 ㄹ처럼 굴러 '터니러프'가 돼요.
+pick it up|피키럽|그거 집어 주세요|pick it up이 이어져 '피키럽'으로 들려요.
+check it out|체키라웃|이거 한번 봐요|check it out의 t가 모음 사이에서 ㄹ처럼 굴러 '체키라웃'이 돼요.
+put it on|푸리론|그거 켜 주세요|put it on이 이어져 '푸리론'으로 들려요.
+let me know|레미 노우|알려 주세요|let me는 '레미(lemme)'로 줄여 말해요.
 give me a minute|기미 어 미닛|잠깐만 기다려 주세요|give me는 '기미(gimme)'로 줄여 말해요.
 a lot of people|어 라러 피플|많은 사람들|lot of의 t가 굴러서 '라러'가 돼요.
 first of all|퍼스터볼|우선, 먼저|first of all이 이어져 '퍼스터볼'로 들려요.
@@ -1974,8 +2383,8 @@ got it|가릿|알겠어요|got it의 t가 굴러서 '가릿'이 돼요.
 you got it|유 가릿|알겠죠, 맞아요|
 i mean it|아이 미닛|진심이에요|mean it이 이어져 '미닛'이 돼요.
 i mean|아이 민|그러니까, 제 말은요|
-you know|유 노우|있잖아요, 알죠|
-you know what|유노 왓|있잖아요 (말 꺼낼 때)|
+you know|여노|있잖아요, 알죠|you가 약하게 '여'로 붙어 '여노'로 들려요.
+you know what|여노 왓|있잖아요 (말 꺼낼 때)|
 what do you mean|왓 두유 민|무슨 뜻이에요?|
 what do you think|왓 두유 씽크|어떻게 생각해요?|
 what do you like|왓 두유 라이크|뭘 좋아해요?|
@@ -1986,7 +2395,7 @@ i have to work|아이 해프터 워크|일해야 해요|have to는 '해프터'�
 you have to try|유 해프터 트라이|꼭 해 봐야 해요|have to는 '해프터'로 들려요.
 i used to|아이 유스터|예전에는 ~했어요|used to는 빠르게 말하면 '유스터'로 들려요.
 i'm used to it|아임 유스터잇|익숙해요|used to는 '유스터'로 줄여 말해요.
-kind of|카인더|좀, 어느 정도|kind of는 '카인더(kinda)'로 줄여 말해요.
+kind of|카이너|좀, 어느 정도|kind of는 '카이너(kinda)'로 줄여 말해요.
 sort of|소러|좀, 어느 정도|sort of는 '소러'로 줄여 말해요.
 a cup of coffee|어 커퍼브 코피|커피 한 잔|cup of가 이어져 '커퍼브'가 돼요.
 a glass of water|어 글래서브 워럴|물 한 잔|glass of가 이어져 '글래서브'가 돼요.
@@ -3992,7 +4401,16 @@ function ruleConvert(word){
 }
 /* ============ 단어 찾기 (활용형 포함) ============ */
 function cloneEntry(e, syl, meanSuffix){
-  return { syl: syl.slice(), ipa: e.ipa, mean: e.mean + (meanSuffix||""), known:true };
+  return { syl: syl.slice(), ipa: e.ipa, mean: e.mean + (meanSuffix||""), known:true, cmu:!!e.cmu };
+}
+/* CMU 발음 사전 → 한글 실제 말소리 (로드 전엔 null → 기존 814단어·규칙 폴백) */
+function cmuAsEntry(w){
+  try{
+    if(typeof EN_SPOKEN === "undefined" || !EN_SPOKEN.has(w)) return null;
+    var c = EN_SPOKEN.convertWord(w);
+    if(!c || !c.syl || !c.syl.length) return null;
+    return { syl: c.syl, ipa: c.ipa || "", mean: "", cmu: true };
+  }catch(e){ return null; }
 }
 function appendSyl(syl, add){
   var out = syl.slice();
@@ -4027,11 +4445,16 @@ function lookupWord(raw){
 }
 function lookupWordInner(raw){
   var w = raw.toLowerCase().replace(/[’]/g,"'");
-  if(W[w]) return cloneEntry(W[w], W[w].syl);
+  var cw0 = cmuAsEntry(w);
+  if(W[w]){
+    if(cw0) return { syl: cw0.syl.slice(), ipa: cw0.ipa, mean: W[w].mean, known:true, cmu:true };
+    return cloneEntry(W[w], W[w].syl);
+  }
+  if(cw0) return { syl: cw0.syl.slice(), ipa: cw0.ipa, mean: "", known:true, cmu:true };
   /* 소유격 's */
   var m = w.match(/^(.+)'s$/);
-  if(m && W[m[1]]){
-    var e = W[m[1]];
+  if(m && (W[m[1]] || cmuAsEntry(m[1]))){
+    var e = W[m[1]] ? cloneEntry(W[m[1]], W[m[1]].syl) : cmuAsEntry(m[1]);
     var add = /(s|x|z|ch|sh)$/.test(m[1]) ? "이즈" : (/[ptkf]$/.test(m[1]) ? "스" : "즈");
     var syl = add==="이즈" ? e.syl.concat(["이","즈"]) : appendSyl(e.syl, add);
     return cloneEntry(e, syl, "의");
@@ -4056,8 +4479,9 @@ function lookupWordInner(raw){
   if(/ness$/.test(w)) tries.push([w.slice(0,-4),"ness"]);
   for(var t=0;t<tries.length;t++){
     var base = tries[t][0], kind = tries[t][1];
-    if(!W[base]) continue;
-    var be = W[base], bs = be.syl.slice(), lastSyl = bs[bs.length-1], dec = decomposeSyl(lastSyl);
+    var be = W[base] ? cloneEntry(W[base], W[base].syl) : cmuAsEntry(base);
+    if(!be) continue;
+    var bs = be.syl.slice(), lastSyl = bs[bs.length-1], dec = decomposeSyl(lastSyl);
     if(kind==="plural"){
       if(/te$/.test(base)) bs = appendSyl(bs,"츠");
       else if(/de$/.test(base)) bs = appendSyl(bs,"즈");
@@ -4168,7 +4592,7 @@ var PREP_WEAK = {
   onto:["언","터"]
 };
 function prepWeakSyl(word, nextWord){
-  var vowelNext = /^[aeiou]/.test(nextWord || "") &&
+  var vowelNext = (/^[aeiou]/.test(nextWord || "") || /^(her|him|he|his)$/.test(nextWord || "")) &&
     !/^(uni|use|usu|eur|one|once)/.test(nextWord || "");
   if(word === "of") return vowelNext ? ["어","브"] : ["어"];
   if(word === "to" && vowelNext) return ["투"];
@@ -4182,11 +4606,11 @@ var REDUCTIONS = [
   { pair:["want","to"], syl:["워","너"], note:"<b>want to</b>는 빠르게 말하면 <b>워너(wanna)</b>로 줄어요." },
   { pair:["going","to"], syl:["거","너"], note:"<b>going to</b>는 빠르게 말하면 <b>거너(gonna)</b>로 줄어요." },
   { pair:["got","to"], syl:["가","러"], note:"<b>got to</b>는 빠르게 말하면 <b>가러(gotta)</b>로 줄어요." },
-  { pair:["kind","of"], syl:["카","인","더"], note:"<b>kind of</b>는 <b>카인더(kinda)</b>로 줄여 말해요." },
+  { pair:["kind","of"], syl:["카","이","너"], note:"<b>kind of</b>는 <b>카이너(kinda)</b>로 줄여 말해요." },
   { pair:["sort","of"], syl:["소","러"], note:"<b>sort of</b>는 <b>소러</b>로 줄여 말해요." },
   { pair:["lot","of"], syl:["라","러"], note:"<b>lot of</b>의 t가 굴러서 <b>라러</b>가 돼요." },
   { pair:["out","of"], syl:["아","우","러"], note:"<b>out of</b>의 t가 굴러서 <b>아우러</b>가 돼요." },
-  { pair:["let","me"], syl:["렘","미"], note:"<b>let me</b>는 <b>렘미(lemme)</b>로 줄여 말해요." },
+  { pair:["let","me"], syl:["레","미"], note:"<b>let me</b>는 <b>레미(lemme)</b>로 줄여 말해요." },
   { pair:["give","me"], syl:["기","미"], note:"<b>give me</b>는 <b>기미(gimme)</b>로 줄여 말해요." },
   { pair:["have","to"], syl:["해","프","터"], note:"<b>have to</b>는 <b>해프터</b>로 들려요. v가 f처럼 바뀌어요." },
   { pair:["has","to"], syl:["해","스","터"], note:"<b>has to</b>는 <b>해스터</b>로 들려요." },
@@ -4198,7 +4622,8 @@ var REDUCTIONS = [
   { pair:["ought","to"], syl:["오","터"], note:"<b>ought to</b>는 <b>오터</b>로 줄여 말해요." },
   { pair:["lots","of"], syl:["랏","서","브"], note:"<b>lots of</b>는 <b>랏서브</b>로 들려요." },
   { pair:["cup","of"], syl:["커","퍼","브"], note:"<b>cup of</b>는 <b>커퍼브</b>로 들려요." },
-  { pair:["don't","know"], syl:["돈","노","우"], note:"<b>don't know</b>는 t가 사라져서 <b>돈노우</b>로 들려요." }
+  { pair:["don't","know"], syl:["더","노","우"], note:"<b>don't know</b>는 t가 사라지고 do가 약해져 <b>더노우</b>로 들려요." },
+  { pair:["you","know"], syl:["여","노"], note:"<b>you know</b>는 you가 약해져 <b>여노</b>처럼 들려요." }
 ];
 function endsWithSound(word, letters){
   return new RegExp("("+letters.join("|")+")$").test(word);
@@ -4226,7 +4651,7 @@ function buildConnected(words, entries, notes){
   /* 앞말에 붙어 들리는 짧은 기능어들. in·on·at도 앞말에 붙어 들리지만
      (look at it → 루커릿, come in → 커민) 줄인 전치사 부분은
      덩어리 안에서도 작게 보여준다(weakSegs). */
-  var CLING = /^(is|it|a|an|up|out|off|us|am|are|if|in|on|at)$/;
+  var CLING = /^(is|it|a|an|up|out|off|us|am|are|if|in|on|at|of)$/;
   /* 모음으로 시작해서 앞말과 이어져 들리는 말들 */
   var LINK_NEXT = /^(away|again|all|any|own|other|another|idea|hour|honest|apple|orange|egg|arm|eye|ear|ice|oil|art|age|end|earth|east|easy|early|only|open|air|aid|evening|afternoon|english|american|animal|answer|impression|important|interesting|amazing|awesome|excellent)$/;
   function sylLen(it){ return it ? it.syl.length : 0; }
@@ -4269,13 +4694,16 @@ function buildConnected(words, entries, notes){
     if(it.word==="can" && next && next.word==="you"){ it.syl = ["캐"]; next.syl = ["뉴"]; mergeAt(idx); }
     if(it.word==="are" && next && next.word==="you"){ it.syl = ["아"]; mergeAt(idx); }
     if(it.word==="are" && prev && /^(where|what|there|how)$/.test(prev.word)){
-      it.syl = ["라"]; it.weakPrep = true; mergeAt(idx-1);
-      notes.push({tag:"연음", cls:"", html:"<b>"+prev.word+" are</b>는 이어져서 <b>"+prev.syl.join("")+"라</b>처럼 들려요."});
+      if(prev.word==="what"){ prev.syl = ["워"]; it.syl = ["러"]; }
+      else if(next && next.word==="you") it.syl = ["러"];
+      else it.syl = ["라"];
+      it.weakPrep = true; mergeAt(idx-1);
+      notes.push({tag:"연음", cls:"", html:"<b>"+prev.word+" are</b>는 이어져서 <b>"+prev.syl.join("")+it.syl.join("")+"</b>처럼 들려요."});
     } else if(it.word==="are" && idx>0 && next) {
       it.syl = ["어"]; it.weakPrep = true;
     }
     if(it.word==="can" && mid && next.word!=="you" && next.word!=="i"){
-      it.syl = ["큰"]; it.weakPrep = true;
+      it.syl = ["컨"]; it.weakPrep = true;
     }
     /* 중간 전치사 줄이기: 뒤에 말이 있을 때만 약한 소리로 바꾸고
        작게 보여줄 표시를 단다. 자막 줄이 문장 중간에서 시작해도
@@ -4313,7 +4741,19 @@ function buildConnected(words, entries, notes){
         it.syl = ["뎃"]; it.weakPrep = true;
       }
     }
-    if(it.word==="and" && next){ it.syl = ["앤"]; if(idx>0) it.weakPrep = true; }
+    if(it.word==="and" && next){ it.syl = ["언"]; if(idx>0) it.weakPrep = true; }
+    /* wanted to → 원티러: 드 받침(디드/티드) 뒤 to가 러로 굴러 붙는다 */
+    if(it.word==="to" && prev && /(ed|de|ded|ted|did)$/.test(prev.word) && prev.syl.length >= 2 &&
+       prev.syl[prev.syl.length-1] === "드" && prev.syl[prev.syl.length-2] !== "든"){
+      prev.syl = prev.syl.slice(0, -1);
+      it.syl = ["러"]; it.weakPrep = true; mergeAt(idx-1);
+      notes.push({tag:"연음", cls:"", html:"<b>"+prev.word+" to</b>는 d와 t가 모음 사이에서 ㄹ처럼 굴러 <b>"+(prev.syl.join("")+it.syl.join(""))+"</b>로 들려요."});
+    }
+    /* 어말 t 탈락: last night → 래스 나잇, next week → 넥스 윅 */
+    if(next && /(st|xt|ct|ft|pt|kt)$/.test(it.word) && it.syl.length >= 2 &&
+       it.syl[it.syl.length-1] === "트" && !startsVowelSound(next.word) && next.word !== "to"){
+      it.syl = it.syl.slice(0, -1);
+    }
     /* I am → 아임으로 붙여 말한다 */
     if(it.word==="am" && prev && prev.word==="i"){
       prev.syl = ["아"]; it.syl = ["임"]; it.weakPrep = true; mergeAt(idx-1);
@@ -4322,9 +4762,9 @@ function buildConnected(words, entries, notes){
        tell them → 텔럼, give her → 기버, is he → 이지 */
     if(prev && it.word==="him"){ it.syl = ["임"]; it.weakPrep = true; }
     if(prev && it.word==="her"){ it.syl = ["어"]; it.weakPrep = true; }
-    if(prev && it.word==="them"){ it.syl = ["덤"]; it.weakPrep = true; }
+    if(prev && it.word==="them"){ it.syl = ["엄"]; it.weakPrep = true; }
     if(prev && it.word==="he" &&
-       /^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word)){
+       (/^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word) || /n't$/.test(prev.word))){
       it.syl = ["이"]; it.weakPrep = true;
     }
     if(it.word==="us" && prev) it.weakPrep = true;
@@ -4358,10 +4798,10 @@ function buildConnected(words, entries, notes){
     }
     /* him/her/them/he/she 붙이기 */
     if(prev && sylLen(prev) <= 3 &&
-       ((it.word==="him" || it.word==="her") && !prev.weakPrep ||
+       ((it.word==="him" || it.word==="her") && (!prev.weakPrep || /^(with|of|for|to|in|on|at|from)$/.test(prev.word)) ||
         it.word==="them" && sylLen(prev) <= 2 && endsConsSound(prev) ||
         (it.word==="he" || it.word==="she") &&
-          /^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word))){
+          (/^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word) || /n't$/.test(prev.word)))){
       mergeAt(idx-1);
     }
     /* I 붙이기: but I → 버라이, and I → 앤다이, did I → 디라이 */
@@ -4385,7 +4825,9 @@ function buildConnected(words, entries, notes){
        (CLING.test(firstWordOfItem) || LINK_NEXT.test(firstWordOfItem)) &&
        sylLen(prev) <= 3 && sylLen(prev) + sylLen(it) <= 7){
       var auxPrev = /^(is|are|am|was|were|has|have|had|can|could|would|should|must|do|does|did|be|been)$/.test(prev.word);
-      if(auxPrev && /^(in|on|at|up|out|off)$/.test(firstWordOfItem)){
+      if(prev.reduced){ /* 축약 덩어리 뒤에는 새로 붙이지 않는다 */ }
+      else if(it.weakPrep && /^(in|on|at|up|out|off|of|to|for|from|with)$/.test(firstWordOfItem) && /^(up|out|off|in|on|at|of)$/.test(prev.word)){ /* 전치사 뒤 약한 전치사는 따로 */ }
+      else if(auxPrev && /^(in|on|at|up|out|off)$/.test(firstWordOfItem)){
         /* 붙이지 않음 */
       } else if(endsConsSound(prev)){
         mergeAt(idx-1);
@@ -4397,6 +4839,7 @@ function buildConnected(words, entries, notes){
     /* n't + 모음 시작 말: don't it → 도닛, didn't eat → 디드닛 */
     if(prev && /n't$/.test(prev.word) && startsVowelSound(it.word) &&
        sylLen(prev) <= 3){
+      if(prev.syl[prev.syl.length-1] === "트") prev.syl = prev.syl.slice(0,-1);
       mergeAt(idx-1);
     }
     /* must + 모음 시작 말: must eat → 머스릿 */
@@ -4445,7 +4888,8 @@ function buildConnected(words, entries, notes){
             var target = (syls[i] && syls[i].wi===cur.wi) ? i+1 : i;
             if(syls[target]){
               var tdPal = decomposeSyl(syls[target].text);
-              setSyl(target, pal, tdPal.jung, tdPal.jong);
+              var palJung = (pal === "ㅊ" && cd.jong === "ㅅ") ? "ㅑ" : tdPal.jung;
+              setSyl(target, pal, palJung, tdPal.jong);
             }
             notes.push({tag:"연음", cls:"", html:"<b>"+curWord+" "+nxtWord+"</b>는 끝소리와 y가 합쳐져 붙어 들려요."});
             changed = true; break;
@@ -4478,6 +4922,11 @@ function buildConnected(words, entries, notes){
           setSyl(i+1, themOnset, nd.jung, nd.jong);
           changed = true; break;
         }
+      }
+      /* n't + 모음: ㄴ 받침을 남기고 다음 말도 ㄴ으로 (didn't even → 디든니븐) */
+      if(/n't$/.test(curWord) && nd.cho==="ㅇ" && cd.jong==="ㄴ"){
+        setSyl(i+1, "ㄴ", nd.jung, nd.jong);
+        changed = true; break;
       }
       /* t/d 굴리기(flapping): 모음 사이에서 ㄹ처럼 굴린다.
          what is → 와리즈, get it → 게릿, made it → 메이릿, good idea → 구라이디어.
@@ -4525,7 +4974,7 @@ function buildConnected(words, entries, notes){
       }
       /* r 이어짐: for it → 퍼릿, over it → 오버릿, your own → 여로운,
          far away → 파러웨이 */
-      if(nd.cho==="ㅇ" && cd.jung!=="ㅡ" &&
+      if(nd.cho==="ㅇ" && cd.jung!=="ㅡ" && nxtWord!=="you" && nxtWord!=="your" &&
          (cd.jung==="ㅓ" || /^(your|her|our|their|per|for|over|more)$/.test(curWord)) &&
          /(r|er|or|ore|ere|ire|air|ear|our|ure|are|your|her)$/.test(curWord)){
         setSyl(i+1, "ㄹ", nd.jung, nd.jong);
@@ -4540,6 +4989,12 @@ function buildConnected(words, entries, notes){
       if(nd.cho==="ㅇ" && cd.jung==="ㅡ" &&
          /(ple|ble|tle|dle|gle|kle|fle|zle|sle)$/.test(curWord)){
         setSyl(i+1, "ㄹ", nd.jung, nd.jong);
+        changed = true; break;
+      }
+      if(nd.cho==="ㅇ" && cd.jung==="ㅡ" && cd.cho==="ㄷ" && (curWord==="with" || endsWithSound(curWord,["d","de","ed"]))){
+        syls.splice(i,1);
+        var tdd = decAt(i);
+        setSyl(i, "ㄷ", tdd.jung, tdd.jong);
         changed = true; break;
       }
       /* 마찰음 ㅡ 음절 + 붙는 말: 디스+이즈 → 디시즈, 해브+어 → 해버,
@@ -4941,7 +5396,7 @@ var PKD = (function(){
       var parts = w.split(/\s+/);
       for (var j = 0; j < parts.length; j++){ var inf = getInfo ? getInfo(parts[j]) : null; if (inf) infos.push(inf); }
     }
-    var tags = infos.length ? tagsForWords(syls, infos) : [];
+    var tags = [];
     var weakAt = null;
     if (opt.weakWhole) weakAt = function(){ return true; };
     else if (opt.segs && opt.segs.length){
@@ -4998,9 +5453,7 @@ var PKD = (function(){
   }
   /* 단어 카드용: 한 단어 발음 + IPA → 상세 HTML */
   function enWord(ko, ipa){
-    var syls = sylChars(ko);
-    var tags = tagsFor(syls, ipa);
-    return renderSyls(ko, tags, {});
+    return renderSyls(ko, [], {});
   }
   function allocWords(chunks, infos){
     var res = [], qi = 0;
@@ -5070,7 +5523,7 @@ function analyzeInner(text, skipTranslation){
     }
   });
   entries = entries.map(function(e, i){
-    return { syl: spokenSyl(words[i], e.syl), ipa: e.ipa, mean: e.mean, known: e.known };
+    return { syl: e.cmu ? e.syl : spokenSyl(words[i], e.syl), ipa: e.ipa, mean: e.mean, known: e.known, cmu: e.cmu };
   });
   var norm = words.join(" ");
   var notes = [];
@@ -8385,6 +8838,33 @@ updateAddressVerdict();
 
 if(input && resultEl) render();
 
+/* ===== CMU 발음 사전(약 12.5만 단어) 비동기 로드 =====
+   첫 화면은 기존 사전으로 바로 그리고, cmudict.js가 도착하면
+   캐시를 비우고 현재 입력을 실제 말소리 엔진으로 다시 그린다. */
+(function(){
+  function onCmuReady(){
+    try{
+      if(!window.EN_CMU_RAW || typeof EN_SPOKEN === "undefined") return;
+      EN_SPOKEN.setRaw(window.EN_CMU_RAW);
+      lookupCache = {}; lookupCacheSize = 0;
+      analyzeCache = {}; analyzeCacheKeys = [];
+      window.__EN_CMU_READY = true;
+      try{
+        var lg = document.getElementById("pkLegend");
+        if(lg) lg.setAttribute("data-cmu", "1");
+      }catch(e){}
+      if(input && input.value.trim() && typeof render === "function") render();
+      if(typeof window.__cmuRerender === "function") window.__cmuRerender();
+    }catch(e){}
+  }
+  if(window.EN_CMU_RAW){ onCmuReady(); return; }
+  var sc = document.createElement("script");
+  sc.src = "cmudict.js";
+  sc.async = true;
+  sc.onload = onCmuReady;
+  document.head.appendChild(sc);
+})();
+
 /* 이 웹 공유하기: 모바일 공유 시트 → 안 되면 링크 복사 + 안내 */
 (function(){
   var shareBtn = document.getElementById("shareBtn");
@@ -8463,11 +8943,53 @@ if(input && resultEl) render();
     autoLoadFromQuery();
 })();
 </script>
-<script data-goatcounter="https://hyphersence.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
-/* 방문자 수 배지: 실시간 일별·누적 카운터(Abacus) → 실패하면 GoatCounter 공개 카운터로 대체 표시. 둘 다 실패하면 조용히 숨김 */
+/* ===== 방문자 카운트 제외 (본인·자동화) =====
+   ?me=1 → 이 브라우저는 방문 집계에서 제외(pk_ignore_visit=1), ?me=0 → 해제.
+   제외 대상: navigator.webdriver(Playwright 등) · pk_ignore_visit=1 · file:/localhost/127.0.0.1.
+   제외되면 Abacus /hit/ 증가 호출과 GoatCounter 전송을 멈추고, 배지 숫지는 읽기 전용 /get/로만 읽는다. */
 (function(){
-  var AB = "https://abacus.jasoncameron.dev/hit/hyphersence.github.io/";
+  try{
+    var q = null;
+    try{ q = new URLSearchParams(location.search); }catch(e){ q = null; }
+    if(q){
+      var me = q.get("me");
+      try{
+        if(me === "1") localStorage.setItem("pk_ignore_visit", "1");
+        else if(me === "0") localStorage.removeItem("pk_ignore_visit");
+      }catch(e){}
+    }
+  }catch(e){}
+  var ignore = false;
+  try{
+    if(navigator.webdriver === true) ignore = true;
+    try{ if(localStorage.getItem("pk_ignore_visit") === "1") ignore = true; }catch(e){}
+    var hn = location.hostname || "";
+    if(location.protocol === "file:" || hn === "localhost" || hn === "127.0.0.1") ignore = true;
+  }catch(e){ ignore = true; }
+  window.PK_IGNORE_VISIT = ignore;
+  if(ignore){ try{ window.goatcounter = { no_onload: true }; }catch(e){} }
+})();
+</script>
+<script>
+/* GoatCounter: 제외 대상이 아니면 동적으로 불러온다 */
+(function(){
+  if(window.PK_IGNORE_VISIT) return;
+  try{
+    var sc = document.createElement("script");
+    sc.async = true;
+    sc.setAttribute("data-goatcounter", "https://hyphersence.goatcounter.com/count");
+    sc.src = "https://gc.zgo.at/count.js";
+    document.head.appendChild(sc);
+  }catch(e){}
+})();
+</script>
+<script>
+/* 방문자 수 배지: 실시간 일별·누적 카운터(Abacus) → 실패하면 GoatCounter 공개 카운터로 대체 표시. 둘 다 실패하면 조용히 숨김
+   제외 대상(PK_IGNORE_VISIT)은 /hit/ 대신 읽기 전용 /get/로 숫자만 읽는다. */
+(function(){
+  var AB_BASE = "https://abacus.jasoncameron.dev/";
+  var AB = AB_BASE + (window.PK_IGNORE_VISIT ? "get/" : "hit/") + "hyphersence.github.io/";
   var AB_KEY = "en-pronounce-ko";
   var GC = "https://hyphersence.goatcounter.com";
   var GC_PATH = "/en-pronounce-ko";
@@ -8475,7 +8997,8 @@ if(input && resultEl) render();
   var todayEl = document.getElementById("visitToday");
   var totalEl = document.getElementById("visitTotal");
   if(!foot || !todayEl || !totalEl || !window.fetch) return;
-  if(location.protocol !== "https:") return;
+  var localTest = window.PK_IGNORE_VISIT && /^(localhost|127\.0\.0\.1)$/.test(location.hostname || "");
+  if(location.protocol !== "https:" && !localTest) return;
   function fmt(n){ n = Number(n) || 0; return n.toLocaleString("ko-KR"); }
   function getJSON(url){
     return fetch(url, {cache: "no-store"}).then(function(r){
