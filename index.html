@@ -420,11 +420,24 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
           calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))
           max(10px,env(safe-area-inset-left,0px));
   background:linear-gradient(to top,rgba(0,0,0,.88) 55%,rgba(0,0,0,0));
-  transition:opacity .25s ease,transform .25s ease;
+  transition:opacity .3s ease,transform .3s cubic-bezier(.32,.72,0,1);
 }
+/* 전체화면에서 숨길 때는 조절 창 전체가 화면 아래로 부드럽게 내려가 완전히
+   사라진다. 영상과 한글 자막이 화면을 꽉 채운다. */
 .stage-shell.stage-big.controls-hidden .fs-controls{
-  opacity:0;transform:translateY(14px);pointer-events:none;
+  opacity:0;transform:translateY(100%);pointer-events:none;
 }
+/* 조절 창 맨 위의 '▼ 숨기기' 버튼. 전체화면일 때만 보인다. */
+.fs-hide-row{display:none;justify-content:center;position:sticky;top:0;z-index:1;margin:0 0 8px}
+.stage-shell.stage-big .fs-hide-row{display:flex}
+.fs-hide-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:8px 20px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.24);background:rgba(15,20,40,.84);color:#fff;
+  font-size:14px;font-weight:800;letter-spacing:.02em;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.fs-hide-btn:active{opacity:.8}
 @media(prefers-reduced-motion:reduce){
   .stage-shell.stage-big .fs-controls{transition:none}
   .stage-shell.stage-big .cap-overlay{transition:none}
@@ -441,18 +454,22 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
 .stage-shell.stage-big .yt-options .seg{background:rgba(26,36,71,.92);border-color:#2a3866}
 .stage-shell.stage-big .yt-options .seg button{color:#c9d6ff}
 .stage-shell.stage-big .yt-options .seg button[aria-pressed="true"]{background:#2451e6;color:#fff}
-/* 조절 창이 사라진 뒤에도 다시 부를 수 있는 작은 손잡이.
-   영상 구석에만 얹혀 있어 화면을 가리지 않는다. */
+/* 조절 창이 사라진 뒤에도 다시 부를 수 있는 손잡이. */
+/* 화면 아래 가운데에 떠 있는 작고 반투명한 손잡이. 누르면 조절 창이
+   다시 위로 올라온다. 터치 영역은 44px 이상. */
 .fs-controls-handle{
   display:none;position:absolute;z-index:9;
-  right:max(12px,env(safe-area-inset-right,0px));
+  left:50%;transform:translateX(-50%);
   bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-  min-height:42px;padding:8px 16px;border-radius:999px;border:0;
-  background:rgba(0,0,0,.55);color:#fff;font-size:14.5px;font-weight:800;
-  opacity:.8;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  align-items:center;justify-content:center;
+  min-height:46px;min-width:132px;padding:10px 22px;border-radius:999px;border:0;
+  background:rgba(0,0,0,.62);color:#fff;font-size:14.5px;font-weight:800;
+  opacity:.88;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  box-shadow:0 2px 12px rgba(0,0,0,.4);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
 }
 .fs-controls-handle:active{opacity:1}
-.stage-shell.stage-big.controls-hidden .fs-controls-handle{display:block}
+.stage-shell.stage-big.controls-hidden .fs-controls-handle{display:inline-flex}
 .cap-overlay{
   position:absolute;left:50%;transform:translateX(-50%);
   /* 선택 버튼이 영상 밖으로 나갔으니 자막은 영상 아래쪽에 붙인다.
@@ -516,8 +533,13 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
   bottom:calc(var(--fs-controls-h,120px) + 8px);
   transition:bottom .25s ease;
 }
+/* 전체화면에서 조절 창이 열려 있을 때만 영상 위를 덮는 투명 판.
+   영상 쪽을 누르면 조절 창을 도로 내린다. 창이 숨겨져 있을 때는 없어서
+   유튜브 재생바·화면을 평소처럼 누를 수 있다. */
+.fs-tap-catcher{display:none;position:absolute;inset:0;z-index:1;background:transparent}
+.stage-shell.stage-big:not(.controls-hidden) .fs-tap-catcher{display:block}
 .stage-shell.stage-big.controls-hidden .cap-overlay{
-  bottom:calc(30px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  bottom:calc(68px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
 }
 .stage-shell.stage-big .cap-overlay .ko,.stage-shell:fullscreen .cap-overlay .ko{
   font-size:calc(clamp(27px,7.6vw,88px) * var(--cap-scale,1));
@@ -807,10 +829,14 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
           <div class="prepare-sub" id="prepareSub">시간이 걸리니 이 화면을 켜 두고 기다려 주세요.</div>
         </div>
         <button type="button" class="fs-exit" id="fsExitBtn" aria-label="전체화면 나가기">✕ 나가기</button>
+        <div class="fs-tap-catcher" id="fsTapCatcher" aria-hidden="true"></div>
       </div>
       <!-- 재생 버튼과 선택 창: 평소에는 영상 아래, 전체화면에서는 영상 위에
            잠깐 떴다가 사라져서 영상이 화면을 끝까지 채운다 -->
       <div class="fs-controls" id="fsControls">
+      <div class="fs-hide-row">
+        <button type="button" class="fs-hide-btn" id="fsHideBtn" aria-label="조절 창 내리기">▼ 숨기기</button>
+      </div>
       <div class="player-bar" aria-label="영상 재생 조절">
         <button type="button" class="pbtn play" id="ytPlayBtn" disabled>준비 중…</button>
         <button type="button" class="pbtn" id="ytStopBtn" disabled>❚❚ 멈춤</button>
@@ -852,7 +878,7 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
         <span id="fsNoticeText"></span>
         <button type="button" class="fs-notice-close" id="fsNoticeClose" aria-label="안내 닫기">✕</button>
       </div>
-      <button type="button" class="fs-controls-handle" id="fsControlsBtn" aria-label="재생·자막 조절 창 열기">▲ 조절</button>
+      <button type="button" class="fs-controls-handle" id="fsControlsBtn" aria-label="재생·자막 조작 창 열기">▲ 조작 열기</button>
       </div><!-- /stage-shell: 영상 + 조절 창 묶음 -->
       <div class="cap-list hide-mean" id="capList" aria-label="한글 발음 자막 목록"></div>
       <p class="yt-note"><b>왜 멈췄었냐면</b>, 기기 전체화면으로 바꿀 때 핸드폰이 유튜브 영상을 새로 불러오면서 재생이 끊겼고, 영상 밖 버튼도 전체화면 화면에서 빠져 눌리지 않았어요. 사진은 필요 없어요.
@@ -860,7 +886,7 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
       페이지 스스로는 그 창 밖으로 나갈 수 없고, 진짜 전체화면은 앱이 허락해야 하며 아이폰은 지원하지 않아요.
       그래서 이제는 진짜 전체화면을 먼저 시도하고, 거절당하면 <b>앱 창을 가득 채우면서 왜 끝까지 못 찼는지 화면에 알려드려요.</b>
       세로 화면에서는 가로로 돌려 채우니 폰을 가로로 들어 주세요. 옆으로 눕는 게 싫으면 조절 창의 <b>↻ 세로면 가로로 돌리기</b>를 끄면 세로 그대로 크게 봐요.
-      재생·멈춤·자막 선택 창은 영상 자리를 차지하지 않고 <b>영상 위에 잠깐 떴다가 스스로 사라져요.</b> 다시 보려면 오른쪽 아래 <b>▲ 조절</b>을 누르세요.
+      재생·멈춤·자막 선택 창은 영상 자리를 차지하지 않고 <b>전체화면에서 2초 뒤 아래로 내려가 스스로 사라져요.</b> 다시 보려면 화면 아래 가운데 <b>▲ 조작 열기</b>를 누르세요. 조절 창 위 <b>▼ 숨기기</b>를 누르거나 영상 쪽을 누르면 도로 내려가요.
       영상 안에는 <b>큰 한글 자막</b>과 그 <b>밑에 작은 영어</b>가 나와요. 영어는 ‘영어 작게 · 한글 밑’ 버튼으로 켜고 끌 수 있어요.
       나가려면 오른쪽 위 <b>✕ 나가기</b>를 누르세요. 재생은 그대로 이어져요.
       <b>자막 크기</b>는 조절 창에서 기종(작은 폰·큰 폰·폴드/태블릿·TV 등)을 고르거나 A−/A+와 슬라이더로 50~200%까지 바꿀 수 있어요.
@@ -6860,8 +6886,11 @@ if(ytStopBtn) ytStopBtn.addEventListener("click", pauseVideoNow);
 var ytFullBtn = document.getElementById("ytFullBtn");
 var fsExitBtn = document.getElementById("fsExitBtn");
 var fsControlsBtn = document.getElementById("fsControlsBtn");
+var fsHideBtn = document.getElementById("fsHideBtn");
 var fsControlsEl = document.getElementById("fsControls");
 var controlsHideTimer = null;
+var CONTROLS_HIDE_MS = 2000;   /* 전체화면 조절 창이 스스로 내려가기까지 */
+var controlsPointerDown = false; /* 조절 창 안을 손가락으로 누르고 있는 중인지 */
 var nativeFsActive = false;   /* 기기 전체화면이 실제로 걸렸는지 */
 var nativeLockFailed = false; /* 가로 회전 잠금이 안 되는 기종인지 */
 var rotateEnabled = true;     /* 세로 화면에서 가로로 돌려 채울지 (사용자 선택) */
@@ -6943,13 +6972,29 @@ function scheduleFit(){
     fitPlayerToScreen();
   });
 }
-/* 조절 창은 재생 중일 때만 스스로 사라진다. 멈춰 있을 때는 그대로 둔다. */
+/* 전체화면 조절 창은 2초 뒤 스스로 아래로 내려가 숨는다.
+   손가락으로 조작 중이거나 슬라이더·선택 상자에 포커스가 있으면 그대로 둔다. */
+function controlsBusy(){
+  if(controlsPointerDown) return true;
+  var ae = document.activeElement;
+  if(ae && fsControlsEl && fsControlsEl.contains(ae) && ae !== document.body){
+    var tag = (ae.tagName || "").toUpperCase();
+    if(tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return true;
+  }
+  return false;
+}
 function showControls(){
   var shell = stageShellEl();
-  if(!shell) return;
+  if(!shell || !isBigScreen()) return;
   shell.classList.remove("controls-hidden");
   scheduleFit();
   scheduleControlsHide();
+}
+function hideControls(){
+  var shell = stageShellEl();
+  if(!shell) return;
+  if(controlsHideTimer){ clearTimeout(controlsHideTimer); controlsHideTimer = null; }
+  if(isBigScreen()) shell.classList.add("controls-hidden");
 }
 function scheduleControlsHide(){
   if(controlsHideTimer) clearTimeout(controlsHideTimer);
@@ -6959,12 +7004,9 @@ function scheduleControlsHide(){
     controlsHideTimer = null;
     var shell = stageShellEl();
     if(!shell || !isBigScreen()) return;
-    if(!ytState.playing && !ytState.intendedPlaying) return;
-    /* 조절 창 안에 손가락·포커스가 있으면 치우지 않는다 */
-    if(fsControlsEl && fsControlsEl.contains(document.activeElement)
-       && document.activeElement !== document.body) return;
+    if(controlsBusy()){ scheduleControlsHide(); return; }
     shell.classList.add("controls-hidden");
-  }, 3500);
+  }, CONTROLS_HIDE_MS);
 }
 function inEmbeddedWindow(){
   try{ return window.self !== window.top; }catch(e){ return true; }
@@ -7086,7 +7128,8 @@ function toggleBigScreen(){
 }
 ytFullBtn.addEventListener("click", toggleBigScreen);
 if(fsExitBtn) fsExitBtn.addEventListener("click", exitBigScreen);
-if(fsControlsBtn) fsControlsBtn.addEventListener("click", showControls);
+if(fsControlsBtn) fsControlsBtn.addEventListener("click", function(){ showControls(); });
+if(fsHideBtn) fsHideBtn.addEventListener("click", function(){ hideControls(); });
 var fsNoticeClose = document.getElementById("fsNoticeClose");
 if(fsNoticeClose) fsNoticeClose.addEventListener("click", hideFsNotice);
 var tgRotate = document.getElementById("tgRotate");
@@ -7157,19 +7200,55 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("resize", onScreenShapeChange);
   window.visualViewport.addEventListener("scroll", scheduleFit);
 }
-/* 조절 창을 만지는 동안에는 사라지지 않게 한다 */
+/* 조절 창을 만지는 동안에는 사라지지 않게 하고,
+   화면(패널 바깥)을 누르면 열려 있을 때 내리고 닫혀 있을 때 올린다. */
 (function(){
   var shell = stageShellEl();
   if(!shell) return;
-  ["pointerdown", "touchstart", "focusin"].forEach(function(name){
-    shell.addEventListener(name, function(){
-      if(isBigScreen()) showControls();
-    }, { passive: true });
+  function insideControls(target){
+    return !!(fsControlsEl && target && fsControlsEl.contains(target));
+  }
+  function floatingBtn(target){
+    return !!(target && target.closest
+      && target.closest(".fs-controls-handle,.fs-exit,.fs-notice"));
+  }
+  /* 패널 바깥(영상 영역의 투명 판 포함)을 누르면: 열려 있으면 내리고,
+     닫혀 있으면 올린다. */
+  shell.addEventListener("click", function(ev){
+    if(!isBigScreen()) return;
+    var t = ev.target;
+    if(insideControls(t) || floatingBtn(t)) return;
+    if(shell.classList.contains("controls-hidden")) showControls();
+    else hideControls();
+  });
+  shell.addEventListener("focusin", function(ev){
+    if(isBigScreen() && insideControls(ev.target)) showControls();
   });
   shell.addEventListener("mousemove", function(){
     if(isBigScreen() && !shell.classList.contains("controls-hidden"))
       scheduleControlsHide();
   }, { passive: true });
+  document.addEventListener("pointerdown", function(ev){
+    if(!isBigScreen()) return;
+    if(insideControls(ev.target)){
+      controlsPointerDown = true;
+      showControls();
+    }
+  }, true);
+  document.addEventListener("pointerup", function(ev){
+    var wasDown = controlsPointerDown;
+    controlsPointerDown = false;
+    if(wasDown && isBigScreen() && insideControls(ev.target)
+       && !shell.classList.contains("controls-hidden")) scheduleControlsHide();
+  }, true);
+  document.addEventListener("pointercancel", function(){
+    controlsPointerDown = false;
+  }, true);
+  if(fsControlsEl){
+    fsControlsEl.addEventListener("focusout", function(){
+      if(isBigScreen()) scheduleControlsHide();
+    });
+  }
 })();
 /* 플레이어가 새로 만들어져도(임베드 대체 포함) 화면 맞춤을 다시 건다 */
 (function(){
