@@ -842,8 +842,8 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
     </div>
   </section>
 
-  <!-- 제휴 배너 슬롯: PARTNER_LINKS.cambly / .speakable 에 승인 https 주소를 넣으면 그 카드만 켜집니다.
-       지금은 스피커블만 켜져 있고, 캠블리는 승인 대기 중이라 숨김 상태입니다. -->
+  <!-- 제휴 배너 슬롯: PARTNER_LINKS.cambly / .speakable / .italki 에 승인 https 주소를 넣으면 그 카드만 켜집니다.
+       지금은 스피커블·italki가 켜져 있고, 캠블리는 승인 대기 중이라 숨김 상태입니다. -->
   <aside class="partner-slot" id="partnerSlot" aria-label="영어 회화 제휴 추천" hidden>
     <div class="partner-grid">
       <a class="partner-card" id="partnerCambly" rel="sponsored noopener noreferrer" target="_blank" hidden>
@@ -856,8 +856,14 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
         <strong class="partner-title">상황별 영어 표현 코스 살펴보기<span class="arrow" aria-hidden="true"> →</span></strong>
         <span class="partner-sub">엄마표·여행·경제 영어 10분 루틴</span>
       </a>
+      <a class="partner-card" id="partnerItalki" rel="sponsored noopener noreferrer" target="_blank" hidden>
+        <span class="partner-tag">글로벌 1:1 튜터</span>
+        <strong class="partner-title">italki에서 원어민 튜터와 말해보기<span class="arrow" aria-hidden="true"> →</span></strong>
+        <span class="partner-sub">첫 구매 시 $10 크레딧 보너스</span>
+      </a>
     </div>
-    <p class="partner-disclosure">이 게시물은 스피커블 파트너스 활동의 일환으로, 이에 따른 수수료를 제공받습니다.</p>
+    <p class="partner-disclosure" id="partnerDiscSpeakable">이 게시물은 스피커블 파트너스 활동의 일환으로, 이에 따른 수수료를 제공받습니다.</p>
+    <p class="partner-disclosure" id="partnerDiscItalki" hidden>italki 링크는 어필리에이트 링크로, 첫 구매 시 수수료가 지급될 수 있습니다.</p>
   </aside>
 
 </main>
@@ -865,9 +871,9 @@ textarea::placeholder{color:var(--muted);font-weight:500;font-size:17px}
 <script>
 "use strict";
 /* ============ 제휴 배너 설정 ============
-   캠블리·스피커블 제휴 승인 주소를 받으면 아래 두 칸에 https:// 주소만 넣으면 돼요.
-   주소가 비어 있는 카드는 숨겨지고, 둘 다 비어 있으면 배너 영역 전체가 숨겨져요. */
-var PARTNER_LINKS = { cambly: '', speakable: 'https://speakable.co.kr/gb/fromkei8282' };
+   캠블리·스피커블·italki 제휴 승인 주소를 받으면 아래 칸에 https:// 주소만 넣으면 돼요.
+   주소가 비어 있는 카드는 숨겨지고, 모두 비어 있으면 배너 영역 전체가 숨겨져요. */
+var PARTNER_LINKS = { cambly: '', speakable: 'https://speakable.co.kr/gb/fromkei8282', italki: 'https://www.italki.com/affshare?ref=af34870179' };
 /* ============ 사전: 단어 | 음절 한글 | IPA | 뜻 ============ */
 var W = {};
 function defWords(block){
@@ -7483,8 +7489,9 @@ document.getElementById("subFile").addEventListener("change", function(ev){
 function applyPartnerSlot(){
   var slot = document.getElementById("partnerSlot");
   if(!slot) return;
-  var map = { cambly: "partnerCambly", speakable: "partnerSpeakable" };
+  var map = { cambly: "partnerCambly", speakable: "partnerSpeakable", italki: "partnerItalki" };
   var shown = 0;
+  var active = {};
   Object.keys(map).forEach(function(key){
     var el = document.getElementById(map[key]);
     if(!el) return;
@@ -7493,14 +7500,18 @@ function applyPartnerSlot(){
       el.href = url;
       el.hidden = false;
       shown++;
+      active[key] = true;
     } else {
       el.removeAttribute("href");
       el.hidden = true;
+      active[key] = false;
     }
   });
   slot.hidden = shown === 0;
-  var disc = slot.querySelector(".partner-disclosure");
-  if(disc) disc.hidden = shown === 0;
+  var disc = document.getElementById("partnerDiscSpeakable");
+  if(disc) disc.hidden = shown === 0 || !active.speakable;
+  var discItalki = document.getElementById("partnerDiscItalki");
+  if(discItalki) discItalki.hidden = shown === 0 || !active.italki;
 }
 applyPartnerSlot();
 updatePlayBtn();
