@@ -1072,12 +1072,14 @@ function comp(cho, jung, jong){
 
 /* 단어별 손질 (한국어 관습상 굳은 표기·불규칙) */
 var OVERRIDES = {
-  want:'원트', wants:'원츠', wanted:'원티드', wanting:'원팅', wanna:'와너',
+  want:'원트', wants:'원츠', wanted:'워닛', wanting:'원팅', wanna:'와너',
   night:'나잇', nights:'나잇츠', tonight:'투나잇',
   good:'굿', goods:'굿즈', did:'딛',
   what:'왓', "what's":'왓츠', "what're":'와러', without:'위다웃',
-  check:'체크', hello:'헬로우',
-  probably:'프랍블리', comfortable:'컴프터블',
+  check:'첵', hello:'헬로우',
+  /* ear-phonetics: 끝 r을 ㄹ로 남기고(헐·폴·브러덜·워럴·베럴), th는 ㅅ으로(윗) */
+  her:'헐', for:'폴', with:'윗', water:'워럴', better:'베럴', brother:'브러덜',
+  little:'리럴', bottle:'바럴', probably:'프랍블리', comfortable:'컴프터블',
   "didn't":'디든트', student:'스튜던트', sure:'슈어', because:'비커즈', on:'온'
 };
 
@@ -1130,7 +1132,7 @@ var SOFT = {B:'ㅂ',CH:'ㅊ',D:'ㄷ',DH:'ㄷ',F:'ㅍ',G:'ㄱ',HH:'ㅎ',JH:'ㅈ',
 var EPEN = {B:'브',CH:'츠',D:'드',DH:'드',F:'프',G:'그',HH:'흐',JH:'즈',K:'크',L:'를',M:'므',N:'느',NG:'응',P:'프',R:'르',S:'스',SH:'슈',T:'트',TH:'쓰',V:'브',Z:'즈',ZH:'즈'};
 var FRIC = {F:1,V:1,TH:1,DH:1,S:1,Z:1,SH:1,ZH:1,HH:1};
 var STOP_NAS = {P:1,B:1,T:1,D:1,K:1,G:1,M:1,N:1,NG:1,L:1};
-var FINAL_SYL = {S:'스',Z:'즈',F:'프',V:'브',SH:'시',CH:'치',JH:'지',TH:'쓰',DH:'드',T:'트',D:'드',K:'크',P:'프',B:'브',G:'그',HH:'흐'};
+var FINAL_SYL = {S:'스',Z:'즈',F:'프',V:'브',SH:'쉬',CH:'치',JH:'지',TH:'쓰',DH:'드',T:'트',D:'드',K:'크',P:'프',B:'브',G:'그',HH:'흐'};
 var NASAL_LIQ = {M:1,N:1,NG:1,L:1};
 
 function isShortVowel(v){
@@ -1375,6 +1377,7 @@ function buildWord(word, phIn){
     if (onsetC === 'FLAP') onsetC = null;
     if (onsetC === 'W'){ onsetC = null; if (glide !== 'y') glide = 'w'; }
     if (onsetC === 'Y'){ onsetC = null; if (glide !== 'w') glide = 'y'; }
+    var isShOnset = (onsetC === 'SH');
     if (onsetC === 'SH'){ onsetC = 'S'; if (!glide) glide = 'y'; }
     for (var e=0;e<epts.length;e++){
       var tk = epts[e];
@@ -1411,6 +1414,8 @@ function buildWord(word, phIn){
       else { emit(comp(cho, 'ㅡ', sc), false); }
     } else {
       var vc = vowelChars(s.v, s.st, glide, openOW);
+      /* She→쉬, ship→쉽: SH + ㅣ 계열은 입술을 내민 '쉬'로 적는다 */
+      if (isShOnset && (s.v === 'IY' || s.v === 'IH') && vc.length === 1) vc = ['ㅟ'];
       if (vc.length === 1){
         emit(comp(cho, vc[0], pl.coda || ''), weak);
       } else {
@@ -4585,7 +4590,7 @@ function spokenSyl(word, syl){
    음절 배열은 반드시 한 글자씩 나눈다. "어바웃"처럼 한 덩어리로 넣으면
    연음 변환이 음절을 못 읽어서 about it이 어바우릿으로 안 붙는다. */
 var PREP_WEAK = {
-  to:["터"], for:["퍼"], from:["프","럼"], with:["위"], in:["인"],
+  to:["터"], for:["폴"], from:["프","럼"], in:["인"],
   on:["언"], at:["엇"], by:["바"], into:["인","터"], over:["오","버"],
   upon:["어","펀"], per:["퍼"], as:["어","즈"], than:["던"],
   before:["비","퍼"], without:["위","닷"], about:["어","바","웃"],
@@ -4598,7 +4603,6 @@ function prepWeakSyl(word, nextWord){
   if(word === "to" && vowelNext) return ["투"];
   if(word === "into" && vowelNext) return ["인","투"];
   if(word === "onto" && vowelNext) return ["언","투"];
-  if(word === "with" && vowelNext) return ["위","드"];
   if(word === "by" && vowelNext) return ["바","이"];
   return PREP_WEAK[word] ? PREP_WEAK[word].slice() : null;
 }
@@ -4622,7 +4626,7 @@ var REDUCTIONS = [
   { pair:["ought","to"], syl:["오","터"], note:"<b>ought to</b>는 <b>오터</b>로 줄여 말해요." },
   { pair:["lots","of"], syl:["랏","서","브"], note:"<b>lots of</b>는 <b>랏서브</b>로 들려요." },
   { pair:["cup","of"], syl:["커","퍼","브"], note:"<b>cup of</b>는 <b>커퍼브</b>로 들려요." },
-  { pair:["don't","know"], syl:["더","노","우"], note:"<b>don't know</b>는 t가 사라지고 do가 약해져 <b>더노우</b>로 들려요." },
+  { pair:["don't","know"], syl:["돈","노"], note:"<b>don't know</b>는 t가 know의 n과 겹쳐 <b>돈노</b>로 들려요." },
   { pair:["you","know"], syl:["여","노"], note:"<b>you know</b>는 you가 약해져 <b>여노</b>처럼 들려요." }
 ];
 function endsWithSound(word, letters){
@@ -4635,6 +4639,19 @@ function buildConnected(words, entries, notes){
      붙이고, 나머지는 단어별로 띄운다. 긴 덩어리는 만들지 않는다.
      예: answer my question is → ["앤설","마","퀘스션이스"] */
   var items = words.map(function(w,i){ return { word:w, syl:entries[i].syl.slice() }; });
+  /* 여러 단어가 굳어 한 덩어리로 들리는 구어 표현 (ear-phonetics) */
+  var MULTI_CHUNKS = [
+    { p:["check","it","out"], syl:["체","키","라","웃"], note:"<b>check it out</b>은 k·t가 이어져 <b>체키라웃</b>처럼 들려요." },
+    { p:["pick","it","up"], syl:["피","키","럽"], note:"<b>pick it up</b>은 <b>피키럽</b>처럼 한 덩어리로 들려요." }
+  ];
+  for (var mr=0; mr<MULTI_CHUNKS.length; mr++){
+    var mc = MULTI_CHUNKS[mr];
+    for (var mi=0; mi<=items.length-mc.p.length; mi++){
+      var mhit = true;
+      for (var mj=0; mj<mc.p.length; mj++) if (items[mi+mj].word !== mc.p[mj]) { mhit = false; break; }
+      if (mhit){ items.splice(mi, mc.p.length, { word:mc.p.join(" "), syl:mc.syl.slice(), reduced:true, multi:true }); notes.push({tag:"연음", cls:"", html:mc.note}); break; }
+    }
+  }
   /* 축약 쌍 먼저 (want to → 워너처럼 한 덩어리) */
   for(var r=0;r<REDUCTIONS.length;r++){
     var red = REDUCTIONS[r];
@@ -4742,12 +4759,17 @@ function buildConnected(words, entries, notes){
       }
     }
     if(it.word==="and" && next){ it.syl = ["언"]; if(idx>0) it.weakPrep = true; }
-    /* wanted to → 원티러: 드 받침(디드/티드) 뒤 to가 러로 굴러 붙는다 */
-    if(it.word==="to" && prev && /(ed|de|ded|ted|did)$/.test(prev.word) && prev.syl.length >= 2 &&
-       prev.syl[prev.syl.length-1] === "드" && prev.syl[prev.syl.length-2] !== "든"){
-      prev.syl = prev.syl.slice(0, -1);
-      it.syl = ["러"]; it.weakPrep = true; mergeAt(idx-1);
-      notes.push({tag:"연음", cls:"", html:"<b>"+prev.word+" to</b>는 d와 t가 모음 사이에서 ㄹ처럼 굴러 <b>"+(prev.syl.join("")+it.syl.join(""))+"</b>로 들려요."});
+    /* -st 같은 자음 뒤의 at은 '앳' (rest at → 레스탯) */
+    if(it.word==="at" && prev && /(st|ct|ft|pt|xt)$/.test(prev.word)){ it.syl = ["앳"]; }
+    /* should·would·could + 자음: 어말 d가 사라진다 (You should rest → 유 슈 레스탯) */
+    if(next && (it.word==="should" || it.word==="would" || it.word==="could") &&
+       it.syl.length >= 2 && it.syl[it.syl.length-1] === "드" &&
+       !startsVowelSound(next.word) && next.word !== "you" && next.word !== "your" && next.word !== "you're"){
+      it.syl = it.syl.slice(0, -1); it.weakPrep = true;
+    }
+    /* wanted to → 워닛 투: wanted는 구어에서 워닛, to는 또렷하게 투로 (원티러 금지) */
+    if(it.word==="to" && prev && prev.word==="wanted"){
+      it.syl = ["투"]; it.weakPrep = false;
     }
     /* 어말 t 탈락: last night → 래스 나잇, next week → 넥스 윅 */
     if(next && /(st|xt|ct|ft|pt|kt)$/.test(it.word) && it.syl.length >= 2 &&
@@ -4761,10 +4783,9 @@ function buildConnected(words, entries, notes){
     /* 약한 대명사: him/her/them/he는 앞말 뒤에서 h가 사라지고 짧아진다.
        tell them → 텔럼, give her → 기버, is he → 이지 */
     if(prev && it.word==="him"){ it.syl = ["임"]; it.weakPrep = true; }
-    if(prev && it.word==="her"){ it.syl = ["어"]; it.weakPrep = true; }
     if(prev && it.word==="them"){ it.syl = ["엄"]; it.weakPrep = true; }
     if(prev && it.word==="he" &&
-       (/^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word) || /n't$/.test(prev.word))){
+       /^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word)){
       it.syl = ["이"]; it.weakPrep = true;
     }
     if(it.word==="us" && prev) it.weakPrep = true;
@@ -4790,7 +4811,7 @@ function buildConnected(words, entries, notes){
     }
     /* you/your 붙이기: 끝소리와 y가 합쳐진다 (meet you → 미츄, meet your → 미쳐) */
     if((it.word==="you" || it.word==="your" || it.word==="you're") && prev &&
-       sylLen(prev) <= 3 &&
+       sylLen(prev) <= 3 && endsConsSound(prev) && !(lastDec(prev) && !lastDec(prev).jong && lastDec(prev).jung !== "ㅡ") &&
        !/^(to|for|with|by|at|in|on|of|about|after|before|over|under|into|through|i|he|she|we|they|it|this|that|there|here|my|your)$/.test(prev.word)){
       mergeAt(idx-1);
       if(it.word==="you" && /^(did|could|would|will|do)$/.test(prev.word))
@@ -4798,10 +4819,10 @@ function buildConnected(words, entries, notes){
     }
     /* him/her/them/he/she 붙이기 */
     if(prev && sylLen(prev) <= 3 &&
-       ((it.word==="him" || it.word==="her") && (!prev.weakPrep || /^(with|of|for|to|in|on|at|from)$/.test(prev.word)) ||
+       (it.word==="him" && (!prev.weakPrep || /^(with|of|for|to|in|on|at|from)$/.test(prev.word)) ||
         it.word==="them" && sylLen(prev) <= 2 && endsConsSound(prev) ||
         (it.word==="he" || it.word==="she") &&
-          (/^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word) || /n't$/.test(prev.word)))){
+          /^(is|was|does|did|can|could|would|will|has|had|should)$/.test(prev.word))){
       mergeAt(idx-1);
     }
     /* I 붙이기: but I → 버라이, and I → 앤다이, did I → 디라이 */
@@ -4821,7 +4842,8 @@ function buildConnected(words, entries, notes){
        단, is/are/am 같은 약한 동사 뒤의 in·on·at·up·out·off는
        따로 작게 보여주는 편이 읽기 쉬워서 붙이지 않는다. */
     var firstWordOfItem = it.word.split(" ")[0];
-    if(idx>0 && prev && it.word!=="is" &&
+    if(idx>0 && prev && it.word!=="is" && firstWordOfItem!=="of" &&
+       !(prev.word==="her" && (firstWordOfItem==="a" || firstWordOfItem==="an")) &&
        (CLING.test(firstWordOfItem) || LINK_NEXT.test(firstWordOfItem)) &&
        sylLen(prev) <= 3 && sylLen(prev) + sylLen(it) <= 7){
       var auxPrev = /^(is|are|am|was|were|has|have|had|can|could|would|should|must|do|does|did|be|been)$/.test(prev.word);
@@ -4939,7 +4961,7 @@ function buildConnected(words, entries, notes){
           notes.push({tag:"연음", cls:"", html:"<b>"+curWord+"</b> 끝의 "+(curWord.endsWith("t")?"t":"d")+"가 모음 사이에서 ㄹ처럼 굴러서 뒤 말과 붙어 들려요."});
           changed = true; break;
         }
-        if(cd.jung==="ㅡ" && (cd.cho==="ㅌ" || cd.cho==="ㄷ")){
+        if(cd.jung==="ㅡ" && (cd.cho==="ㅌ" || cd.cho==="ㄷ") && !(prevDec && prevDec.jung==="ㅡ")){
           var flapCho = "ㄹ";
           if(prevDec && prevDec.jong==="ㄴ" && /(t|te)$/.test(curWord)){
             flapCho = "ㄴ";
@@ -4953,6 +4975,13 @@ function buildConnected(words, entries, notes){
           notes.push({tag:"연음", cls:"", html:"<b>"+curWord+"</b> 끝의 "+(curWord.endsWith("t")?"t":"d")+"가 모음 사이에서 굴러서 붙어 들려요."});
           changed = true; break;
         }
+      }
+      /* -st·-ct·-ft·-pt 뒤 모음: ㅡ 음절의 ㅌ이 다음 모음으로 넘어간다 (rest at → 레스탯) */
+      if(nd.cho==="ㅇ" && cd.jung==="ㅡ" && cd.cho==="ㅌ" && prevDec && prevDec.jung==="ㅡ" && /(st|ct|ft|pt|xt)$/.test(curWord)){
+        syls.splice(i,1);
+        var stn = decAt(i);
+        setSyl(i, "ㅌ", stn.jung, stn.jong);
+        changed = true; break;
       }
       /* 받침 이동: 룩+앳 → 루캣, 스탑+잇 → 스타빗, 턴+잇 → 터닛,
          컴+인 → 커민, 히얼+이즈 → 히어리즈, 텔+어스 → 텔러스.
@@ -5037,21 +5066,28 @@ function buildConnected(words, entries, notes){
   var chunkWeak = [];
   var chunkWords = [];
   var chunkSegs = [];
+  var chunkReduced = [];
+  var chunkTie = [];
   perItem.forEach(function(text, idx){
     if(!text) return;
+    var wordsSplit = String(items[idx].word).split(" ");
     if(idx>0 && mergeNext[idx-1] && chunks.length &&
        (chunks[chunks.length-1] + text).length <= 7){
       var segStart = chunks[chunks.length-1].length;
       chunks[chunks.length-1] += text;
       chunkWeak[chunkWeak.length-1] = false;
+      chunkReduced[chunkReduced.length-1] = chunkReduced[chunkReduced.length-1] || !!items[idx].reduced;
+      chunkTie[chunkTie.length-1] = chunkTie[chunkTie.length-1] || !!items[idx].multi;
       if(items[idx].weakPrep)
         chunkSegs[chunkSegs.length-1].push({ start:segStart, len:text.length });
-      chunkWords[chunkWords.length-1].push(items[idx].word);
+      chunkWords[chunkWords.length-1] = chunkWords[chunkWords.length-1].concat(wordsSplit);
     } else {
       chunks.push(text);
       chunkWeak.push(!!items[idx].weakPrep);
       chunkSegs.push(items[idx].weakPrep ? [{ start:0, len:text.length }] : []);
-      chunkWords.push([items[idx].word]);
+      chunkWords.push(wordsSplit.slice());
+      chunkReduced.push(!!items[idx].reduced);
+      chunkTie.push(!!items[idx].multi);
     }
   });
   /* 덩어리별 '힘 빼서 말하는 부분' 표시와 원래 단어를 함께 실어 보낸다.
@@ -5060,6 +5096,8 @@ function buildConnected(words, entries, notes){
   chunks.weak = chunkWeak;
   chunks.words = chunkWords;
   chunks.weakSegs = chunkSegs;
+  chunks.reduced = chunkReduced;
+  chunks.ties = chunkTie;
   return chunks;
 }
 /* 고정 표현(PHRASES) 속 힘 빼서 말하는 덩어리도 작게 보여주기 위한 목록 */
@@ -5402,11 +5440,21 @@ var PKD = (function(){
     else if (opt.segs && opt.segs.length){
       weakAt = function(ci){ for (var k = 0; k < opt.segs.length; k++){ var sg = opt.segs[k]; if (ci >= sg.start && ci < sg.start + sg.len) return true; } return false; };
     }
-    var tied = !!opt.linked;
+    /* 연음 표시(‿)는 단어와 단어가 맞붙는 경계에 딱 1개만, 3음절 이상 덩어리에서만 (디쥬·미츄엔 붙이지 않음) */
+    var tieSet = null;
+    if (opt.linked && infos.length > 1){
+      var counts = [], sum = 0, qq;
+      for (qq = 0; qq < infos.length; qq++){ var cn = (infos[qq] && infos[qq].syl) ? infos[qq].syl.length : 0; counts.push(cn); sum += cn; }
+      var totalSyl = syls.length;
+      if (sum === totalSyl && totalSyl >= 3){
+        tieSet = {}; var acc = 0, placed = 0;
+        for (qq = 0; qq < counts.length - 1 && placed < 1; qq++){ acc += counts[qq]; if (acc > 0 && acc < totalSyl){ tieSet[acc] = 1; placed++; } }
+      }
+    }
     return renderSyls(text, tags, {
       weakAt: weakAt,
       weakCls: opt.weakCls || '',
-      tieAt: tied ? function(si){ return si > 0; } : null
+      tieAt: tieSet ? function(si){ return !!tieSet[si]; } : null
     });
   }
   /* '와러[여] 원트'처럼 대괄호로 약화를 표시한 발음 문자열 → 상세 HTML (문장/구 표현용)
@@ -5447,7 +5495,7 @@ var PKD = (function(){
         if (ch === ']'){ inB = false; if (start >= 0){ segs.push({ start: start, len: plain.length - start }); start = -1; } continue; }
         plain += ch;
       }
-      out.push(enChunk(plain, alloc[i] || [], getInfo, { segs: segs, weakWhole: false, linked: (alloc[i] || []).length > 1 }));
+      out.push(enChunk(plain, alloc[i] || [], getInfo, { segs: segs, weakWhole: false, linked: false }));
     }
     return out.join(' ');
   }
@@ -5527,7 +5575,7 @@ function analyzeInner(text, skipTranslation){
   });
   var norm = words.join(" ");
   var notes = [];
-  var connected, connectedWeak, connectedWords, connectedWeakSegs;
+  var connected, connectedWeak, connectedWords, connectedWeakSegs, connectedReduced = null, connectedTies = null;
   if(PHRASES[norm]){
     connected = PHRASES[norm].connected.split(" ");
     connectedWeak = connected.map(function(c, i){
@@ -5543,6 +5591,8 @@ function analyzeInner(text, skipTranslation){
     connectedWeak = connected.weak || [];
     connectedWeakSegs = connected.weakSegs || [];
     connectedWords = connected.words || [];
+    connectedReduced = connected.reduced || [];
+    connectedTies = connected.ties || [];
   }
   /* 발음 디테일 표기용: 덩어리별 음절에 r·l·th 마이크로 표시 + 연음(‿) 표시 */
   var connectedPkHtml = null, connectedLink = null;
@@ -5556,7 +5606,8 @@ function analyzeInner(text, skipTranslation){
     }
     connectedPkHtml = connected.map(function(c, i){
       var ws = pkWords[i] || [];
-      return PKD.enChunk(c, ws, pkGet, { weakWhole: !!connectedWeak[i], segs: connectedWeakSegs[i], weakCls: "weak-chunk", linked: ws.length > 1 });
+      var wsN = 0; for (var wq=0; wq<ws.length; wq++) wsN += String(ws[wq]).split(/\s+/).filter(Boolean).length;
+      return PKD.enChunk(c, ws, pkGet, { weakWhole: !!connectedWeak[i], segs: connectedWeakSegs[i], weakCls: "weak-chunk", linked: wsN > 1 && (!(connectedReduced && connectedReduced[i]) || !!(connectedTies && connectedTies[i])) });
     });
     connectedLink = connected.map(function(c, i){ return (pkWords[i] || []).length > 1; });
   } catch(e){ connectedPkHtml = null; connectedLink = null; }
