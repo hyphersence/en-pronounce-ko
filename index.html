@@ -873,13 +873,83 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
 .pk-lg-t5{ width:.72em; }
 
 
+/* ===== 첫 화면 개편(2026-12-27): 상단 제휴 배너 잠시 숨김 (2~3일 A/B용) =====
+   되돌리기: 이 한 줄과 제휴 슬롯(#partnerSlot)의 ab-hide-top 클래스만 지우면 된다.
+   결과 아래 인라인(#inlineAff)은 그대로 보인다. */
+#partnerSlot.ab-hide-top{display:none !important}
+/* 긴 설명문 접기: 첫 문장 한 줄 + '더 보기' 토글 */
+.more-box{margin:4px 0 0}
+.more-box>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:36px;color:var(--blue);font-size:14px;font-weight:800;list-style:none;padding:0 2px;-webkit-tap-highlight-color:transparent}
+.more-box>summary::-webkit-details-marker{display:none}
+.more-box>summary::after{content:"▾";margin-left:4px;font-size:12px;transition:transform .15s}
+.more-box[open]>summary::after{transform:rotate(180deg)}
+.more-box>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.more-box p{margin:0 0 8px}
+.lead{margin:4px 2px 8px}
+.lead .shadow-badge{margin-bottom:6px}
+.lead h1{margin-bottom:4px}
+.lead .lead-line{margin:0;color:var(--ink);font-size:16.5px;font-weight:750;line-height:1.45}
+.lead .more-box p{color:var(--muted);font-size:15.5px;line-height:1.6;max-width:44em}
+.lead .more-box p b{color:var(--ink)}
+.yt-desc{margin-bottom:0}
+.yt-desc-more{margin:0 0 14px}
+.yt-desc-more p{color:var(--muted);font-size:15px;max-width:52em;margin:0 0 6px}
+.yt-desc-more p b{color:var(--ink)}
+.yt-note-more{margin:0 2px}
+.yt-note-more p{color:var(--muted);font-size:13px;line-height:1.6}
+/* ===== 다시 오기(2026-12-27): 오늘의 쉐도잉 3문장 · 지난번 본 문장 · 홈 화면 안내 ===== */
+.sh-card{margin-top:10px;padding:10px 14px}
+.sh-card .sh-head,.sh-saved .sh-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:6px}
+.sh-title{font-size:15.5px;font-weight:850;letter-spacing:-.01em}
+.sh-streak{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber-ink);border:1px solid var(--amber-line);font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap}
+.sh-streak.zero{background:var(--chip);color:var(--muted);border-color:var(--line)}
+.sh-prog{margin-left:auto;font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.sh-prog.done{color:var(--mint)}
+.sh-list{display:flex;flex-direction:column;gap:5px}
+.sh-item{display:flex;align-items:center;gap:6px;background:var(--card2);border-radius:14px;padding:5px 6px 5px 10px;min-width:0}
+.sh-item.done{background:var(--mint-bg)}
+.sh-txt{flex:1;min-width:0}
+.sh-src{font-size:14px;font-weight:800;line-height:1.28;overflow-wrap:anywhere}
+.sh-ko{font-size:16.5px;font-weight:850;color:var(--blue);line-height:1.24;letter-spacing:-.015em;overflow-wrap:anywhere}
+.sh-ko .weak-chunk{font-size:.72em;opacity:.82}
+.sh-btns{display:flex;gap:4px;flex:0 0 auto}
+.sh-ib{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.sh-ib:active{transform:translateY(1px)}
+.sh-ib.sh-done[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--blue-ink)}
+.sh-ib.sh-save.on{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-ink)}
+.sh-more-all{margin:8px 2px 0;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--blue);font-size:13px;font-weight:800}
+.sh-clear{margin-left:auto;min-height:36px;padding:0 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12.5px;font-weight:800}
+.sh-saved{margin-top:10px;padding:14px 16px}
+.sh-saved .sh-prog{margin-left:0}
+/* 홈 화면 추가 안내 1회 */
+.pwa-guide{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:4px 4px 4px 10px;border-radius:14px;background:var(--mint-bg);border:1px solid var(--mint);color:var(--ink);font-size:13px;font-weight:750;line-height:1.35}
+.pwa-guide[hidden]{display:none}
+.pwa-guide span{flex:1;min-width:0}
+.pwa-guide button{flex:0 0 auto;min-height:32px;min-width:32px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:14px;font-weight:800}
+/* 예시 영상으로 바로 해보기 */
+.ex-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ex-btn{display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:6px 14px 6px 8px;border-radius:14px;border:1.5px solid var(--amber-line);background:var(--amber-bg);color:var(--ink);text-align:left;line-height:1.25;max-width:100%;-webkit-tap-highlight-color:transparent}
+.ex-btn .ex-play{flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:var(--coral);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.ex-btn .ex-txt{display:block;min-width:0}
+.ex-btn .ex-main{display:block;font-size:14.5px;font-weight:850;white-space:nowrap}
+.ex-btn .ex-sub{display:block;font-size:12px;font-weight:700;color:var(--amber-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.ex-btn:active{transform:translateY(1px)}
+.ex-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* 자막 한 줄 저장 버튼 */
+.cap-save{flex:0 0 auto;align-self:flex-start;width:40px;min-width:40px;min-height:44px;height:44px;padding:0;margin:1px 0 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.cap-save.on{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-ink)}
+/* 첫 화면 3초 안에: 유튜브 카드 여백을 살짝 줄여 예시 버튼이 첫 화면에 들어오게 */
+.yt-card{margin-top:10px}
+.yt-card h2{margin-bottom:8px}
+
 </style>
 </head>
 <body>
 <main class="wrap">
   <!-- 제휴 배너 슬롯: PARTNER_LINKS.cambly / .speakable / .italki 에 승인 https 주소를 넣으면 그 카드만 켜집니다.
        지금은 스피커블·italki가 켜져 있고, 캠블리는 승인 대기 중이라 숨김 상태입니다. -->
-  <aside class="partner-slot" id="partnerSlot" aria-label="영어 회화 제휴 추천" hidden>
+  <!-- 첫 화면 개편(2026-12-27): 상단 제휴 배너는 2~3일 A/B용으로 CSS(.ab-hide-top)로 숨김. 결과 아래 인라인(#inlineAff)은 그대로 표시. -->
+  <aside class="partner-slot ab-hide-top" id="partnerSlot" aria-label="영어 회화 제휴 추천" hidden>
     <div class="partner-grid">
       <a class="partner-card" id="partnerCambly" rel="sponsored noopener noreferrer" target="_blank" hidden>
         <span class="partner-tag">원어민 1:1 회화</span>
@@ -912,16 +982,56 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
     <button type="button" class="share-btn" id="shareBtn" aria-label="이 웹 공유하기">📤 공유하기</button>
   </div>
 
+  <!-- 홈 화면 추가 안내(1회): standalone이 아니고 아직 안 본 브라우저에만 보인다. 닫으면 다시 안 보임 -->
+  <div class="pwa-guide" id="pwaGuide" hidden>
+    <span>📲 홈 화면에 추가하면 앱처럼 열려요</span>
+    <button type="button" id="pwaGuideClose" aria-label="안내 닫기">✕</button>
+  </div>
+
   <div class="lead">
     <div class="shadow-badge">🎙️ 듣고 바로 따라 말하는 스피킹 쉐도잉</div>
     <h1>영어를 <span class="hl">원어민 소리 그대로</span><br>한글로 읽어드려요</h1>
-    <p>한글 발음 자막을 보고 그대로 따라 말하는 실전 <strong>스피킹 쉐도잉</strong>!
-    영어로 말하거나 쓰면 <b>말하는 소리 그대로 단어별로 붙인 한글 발음</b>과 <b>한국어 뜻</b>이 함께 나와요.
-    조금 늘어지는 소리는 뒤에 자음·모음을 붙여 적고(앤설, 고우처럼), 단어 사이가 이어지는 <b>연음</b>과 소리 나지 않는 <b>묵음</b>까지 반영합니다. 예: Answer my question is → <b>앤설 마 퀘스션이스</b></p>
+    <p class="lead-line">한글 발음 자막을 보고 그대로 따라 말하는 실전 <strong>스피킹 쉐도잉</strong>!</p>
+    <details class="more-box">
+      <summary>더 보기</summary>
+      <p>영어로 말하거나 쓰면 <b>말하는 소리 그대로 단어별로 붙인 한글 발음</b>과 <b>한국어 뜻</b>이 함께 나와요.
+      조금 늘어지는 소리는 뒤에 자음·모음을 붙여 적고(앤설, 고우처럼), 단어 사이가 이어지는 <b>연음</b>과 소리 나지 않는 <b>묵음</b>까지 반영합니다. 예: Answer my question is → <b>앤설 마 퀘스션이스</b></p>
+    </details>
   </div>
+
+  <!-- 다시 오기(2026-12-27): 오늘의 쉐도잉 3문장(날짜마다 3문장이 바뀜) + 연속 출석. localStorage만 쓰고 로그인 없음 -->
+  <section class="card sh-card" id="shCard" aria-label="오늘의 쉐도잉 3문장">
+    <div class="sh-head">
+      <strong class="sh-title">🎙 오늘의 쉐도잉 3문장</strong>
+      <span class="sh-streak zero" id="shStreak">오늘 3문장 도전!</span>
+      <span class="sh-prog" id="shProg">오늘 0/3</span>
+    </div>
+    <div class="sh-list" id="shList"></div>
+  </section>
+  <!-- 지난번 본 문장: 저장한 문장이 있을 때만 보인다(없으면 숨김) -->
+  <section class="card sh-saved" id="savedCard" aria-label="지난번 본 문장" hidden>
+    <div class="sh-head">
+      <strong class="sh-title">🗂 지난번 본 문장</strong>
+      <span class="sh-prog" id="savedCount"></span>
+      <button type="button" class="sh-clear" id="savedClear">전체 비우기</button>
+    </div>
+    <div class="sh-list" id="savedList"></div>
+    <button type="button" class="sh-more-all" id="savedMore" hidden></button>
+  </section>
 
   <section class="card yt-card" id="ytSection" aria-label="유튜브 한글 발음 자막">
     <h2>유튜브 영상으로 보기 <span class="sub">뜻 자막이 아니라, 들리는 소리 그대로 한글 발음 자막이에요</span></h2>
+    <!-- 예시 영상: 브라우저에서 실제로 자막이 불러와지는 것을 확인한 고정 영상(2026-12-27). 누르면 입력칸에 주소를 넣고 기존 변환 흐름을 그대로 탄다 -->
+    <div class="ex-row" aria-label="예시 영상으로 바로 해보기">
+      <button type="button" class="ex-btn" data-ex-id="jNQXAC9IVRw">
+        <span class="ex-play" aria-hidden="true">▶</span>
+        <span class="ex-txt"><span class="ex-main">이 영상으로 바로 해보기</span><span class="ex-sub">Me at the zoo · jawed · 19초</span></span>
+      </button>
+      <button type="button" class="ex-btn" data-ex-id="O3tp5Y9lH88">
+        <span class="ex-play" aria-hidden="true">▶</span>
+        <span class="ex-txt"><span class="ex-main">쉬운 영어로 해보기</span><span class="ex-sub">버블티 이야기 · BBC Learning English</span></span>
+      </button>
+    </div>
     <form class="yt-row" id="ytForm">
       <input class="yt-url" id="ytUrl" type="text" inputmode="url" autocomplete="off"
         placeholder="주소 붙여넣기 (예: https://youtu.be/…)" aria-label="영상 주소" />
@@ -1034,20 +1144,27 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
         </div>
         <p class="inline-aff-disc" id="inlineAffDisc" hidden>제휴 링크</p>
       </div>
-      <p class="yt-note">영상 안에는 <b>큰 한글 자막</b>과 그 <b>밑에 작은 영어</b>가 나와요. 영어는 ‘영어 작게 · 한글 밑’ 버튼으로 켜고 끌 수 있어요.
-      <b>자막 크기</b>는 조절 창에서 기종(작은 폰·큰 폰·폴드/태블릿·TV 등)을 고르거나 A−/A+와 슬라이더로 50~200%까지 바꿀 수 있어요.
-      자동 맞춤이면 영상 너비와 높이에 맞춰 커지고 작아져서, 목록 자막도 같이 커져요.
-      자막은 <b>말하는 소리 그대로</b>에 가깝게 바꿨어요. 힘을 빼서 말하는 말(중간 전치사 to·of·by, 약한 조동사 can·could·would 등)은 <b>작게 줄여</b> 보여주고,
-      이어지는 소리(연음), 모음 사이에서 ㄹ처럼 굴리는 t/d(city→시리, get it→게릿), don't의 t가 사라지는 소리(돈노우), want to→워너 같은 줄여 말하기까지 반영해요.
-      자막 중간 <b>/</b>는 의미 단위가 끊기는 곳이에요. 거기서 끊어 읽으면 돼요.</p>
+      <p class="yt-note">영상 안에는 <b>큰 한글 자막</b>과 그 <b>밑에 작은 영어</b>가 나와요.</p>
+      <details class="more-box yt-note-more">
+        <summary>더 보기</summary>
+        <p>영어는 ‘영어 작게 · 한글 밑’ 버튼으로 켜고 끌 수 있어요.
+        <b>자막 크기</b>는 조절 창에서 기종(작은 폰·큰 폰·폴드/태블릿·TV 등)을 고르거나 A−/A+와 슬라이더로 50~200%까지 바꿀 수 있어요.
+        자동 맞춤이면 영상 너비와 높이에 맞춰 커지고 작아져서, 목록 자막도 같이 커져요.
+        자막은 <b>말하는 소리 그대로</b>에 가깝게 바꿨어요. 힘을 빼서 말하는 말(중간 전치사 to·of·by, 약한 조동사 can·could·would 등)은 <b>작게 줄여</b> 보여주고,
+        이어지는 소리(연음), 모음 사이에서 ㄹ처럼 굴리는 t/d(city→시리, get it→게릿), don't의 t가 사라지는 소리(돈노우), want to→워너 같은 줄여 말하기까지 반영해요.
+        자막 중간 <b>/</b>는 의미 단위가 끊기는 곳이에요. 거기서 끊어 읽으면 돼요.</p>
+      </details>
     </div>
 
-    <p class="yt-desc">주소를 붙여넣으면 <b>되는 주소인지 안 되는 주소인지 바로 가려서</b> 알려드려요.
-    되는 유튜브 주소면 <b>영어 자막을 먼저 가져와서 한글 발음 자막으로 다 바꾼 뒤</b>에 재생할 수 있어요.
-    자막은 <b>여러 길로 동시에 가져와서, 가장 먼저 오는 걸</b> 써요. 한 길이 막혀도 다른 길로 오면 돼요.
-    자막을 바꾸는 데 시간이 걸릴 수 있으니, 준비가 끝날 때까지 이 화면을 켜 두고 기다려 주세요.
-    준비가 끝나면 <b>“준비 완료”</b>라고 알려드리고 재생 버튼이 켜져요. 그때부터 영상 위에
-    <b>앤설 마 퀘스션이스</b>처럼 들리는 소리 그대로 자막이 나와요.</p>
+    <p class="yt-desc">주소를 붙여넣으면 <b>되는 주소인지 안 되는 주소인지 바로 가려서</b> 알려드려요.</p>
+    <details class="more-box yt-desc-more">
+      <summary>더 보기</summary>
+      <p>되는 유튜브 주소면 <b>영어 자막을 먼저 가져와서 한글 발음 자막으로 다 바꾼 뒤</b>에 재생할 수 있어요.
+      자막은 <b>여러 길로 동시에 가져와서, 가장 먼저 오는 걸</b> 써요. 한 길이 막혀도 다른 길로 오면 돼요.
+      자막을 바꾸는 데 시간이 걸릴 수 있으니, 준비가 끝날 때까지 이 화면을 켜 두고 기다려 주세요.
+      준비가 끝나면 <b>“준비 완료”</b>라고 알려드리고 재생 버튼이 켜져요. 그때부터 영상 위에
+      <b>앤설 마 퀘스션이스</b>처럼 들리는 소리 그대로 자막이 나와요.</p>
+    </details>
     <div class="rec-box" aria-label="되는 영상 추천">
       <div class="rec-head">
         <h3>되는 영상 추천</h3>
@@ -7295,6 +7412,7 @@ function renderCaptions(segments, title, author, onProgress, onDone){
         + '<span class="cap-en">' + esc(c.en) + "</span>"
         + '<span class="cap-mean"></span></span>'
         + "</button>"
+        + '<button type="button" class="cap-save' + (window.pkIsSaved && window.pkIsSaved(c.en) ? " on" : "") + '" data-save="' + idx + '" aria-pressed="' + (window.pkIsSaved && window.pkIsSaved(c.en) ? "true" : "false") + '" aria-label="이 문장 저장" title="문장 저장">' + (window.pkIsSaved && window.pkIsSaved(c.en) ? "★" : "☆") + "</button>"
         + "</div>";
       idx++;
     }
@@ -8081,7 +8199,10 @@ document.getElementById("ytForm").addEventListener("submit", function(ev){
   loadYouTube(ytUrlInput.value);
 });
 document.getElementById("ytExampleBtn").addEventListener("click", function(){
-  ytUrlInput.value = "https://www.youtube.com/watch?v=UF8uR6Z6KLc";
+  /* 예시 영상은 실제로 자막이 불러와지는 것을 확인한 고정 영상(2026-12-27) */
+  var exId = "jNQXAC9IVRw";
+  if(window.pkTryExample){ window.pkTryExample(exId); return; }
+  ytUrlInput.value = "https://www.youtube.com/watch?v=" + exId;
   loadYouTube(ytUrlInput.value);
 });
 /* 되는 영상 추천: 후보를 넉넉히 두고, 열 때마다 후보 영상의 자막이
@@ -9346,6 +9467,385 @@ window.pkTrack = function(path, title){
     else if(/Android/i.test(ua)) toast("크롬 ⋮ 메뉴 → 홈 화면에 추가", 3200);
     else toast("브라우저 메뉴 → 홈 화면에 추가", 3200);
   });
+})();
+</script>
+<script>
+/* ===== 첫 화면 개편 + 다시 오기 장치 (2026-12-27) =====
+   ① 예시 영상으로 바로 해보기 ② 오늘의 쉐도잉 3문장(날짜마다 바뀜) + 연속 출석
+   ③ 문장 저장 → 지난번 본 문장 ④ 홈 화면 추가 안내 1회
+   - 로그인 없이 localStorage만 사용. 같은 origin(hyphersence.github.io)을 세 사이트가
+     함께 쓰므로 키를 사이트별로 나눈다(epk_shadow_v1 · _streak_v1 · _saved_v1 · _pwa_guide_v1).
+   - 외부 스크립트 없음(CSP 그대로). 이벤트는 기존 pkTrack 규칙(조용히, ?me=1 제외)으로 보낸다. */
+(function(){
+  "use strict";
+  var SITEP = "epk";
+  var EVP = "ev/";
+  var SPEECH_LANG = "en-US";
+  var SRCLANG = "en";
+  var K_SHADOW = SITEP + "_shadow_v1";
+  var K_STREAK = SITEP + "_streak_v1";
+  var K_SAVED = SITEP + "_saved_v1";
+  var K_PWA = SITEP + "_pwa_guide_v1";
+  /* 오늘의 쉐도잉 3문장 풀 — 피클 미니앱 발음 변환기와 같은 문장 */
+  var POOL = ["How are you?", "What do you want?", "Nice to meet you.", "Can I have some water, please?", "I want to go home.", "Did you eat?", "Turn it off.", "How much is it?", "I don't know.", "Where is the bathroom?", "I love you.", "Wait a minute.", "Brought to you by Stanford University.", "I have a question for you.", "Look at it and tell me.", "You should rest at home."];
+
+  function track(name, title){
+    try{ if(typeof pkTrack === "function") pkTrack(EVP + name, title || name); }catch(e){}
+  }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function escH(s){
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c];
+    });
+  }
+  function pad2(n){ n = String(n); return n.length < 2 ? "0" + n : n; }
+  function todayStr(){
+    try{
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    }catch(e){
+      var d = new Date();
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+  }
+  function shiftDate(ds, delta){
+    var p = String(ds).split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+  }
+  function hashStr(str){
+    var h = 2166136261;
+    for(var i = 0; i < str.length; i++){
+      h ^= str.charCodeAt(i);
+      h = (typeof Math.imul === "function") ? Math.imul(h, 16777619) : ((h * 16777619) | 0);
+    }
+    return h >>> 0;
+  }
+  function rng(seed){
+    var s = (seed >>> 0) || 1;
+    return function(){
+      s ^= (s << 13); s >>>= 0;
+      s ^= (s >>> 17);
+      s ^= (s << 5); s >>>= 0;
+      return s / 4294967296;
+    };
+  }
+  var today = todayStr();
+  var dailyIdx = (function(){
+    var r = rng(hashStr("shadow|" + today));
+    var arr = [], i;
+    for(i = 0; i < POOL.length; i++) arr.push(i);
+    for(i = arr.length - 1; i > 0; i--){
+      var j = Math.floor(r() * (i + 1)), t = arr[i];
+      arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr.slice(0, Math.min(3, arr.length));
+  })();
+
+  /* ---- 문장 → 한글 발음(기존 변환 엔진 analyze→captionChunkHtml 그대로) ---- */
+  function capOf(s){
+    try{
+      var a = analyze(s, { skipTranslation: true });
+      var cap = captionChunkHtml(a);
+      return { html: cap.html, text: cap.text };
+    }catch(e){
+      return { html: escH(s), text: s };
+    }
+  }
+  function koText(s){ return String(capOf(s).text || s).replace(/\u2009/g, ""); }
+
+  /* ---- 듣기(speechSynthesis) ---- */
+  function speakOut(text){
+    if(!("speechSynthesis" in window)){ try{ toast("이 브라우저에서는 음성 재생이 안 돼요."); }catch(e){} return; }
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    try{
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = SPEECH_LANG;
+      var vs = window.speechSynthesis.getVoices() || [];
+      var want = SPEECH_LANG.toLowerCase(), pref = want.split("-")[0], exact = null, loose = null;
+      for(var i = 0; i < vs.length; i++){
+        var vl = String(vs[i].lang || "").replace("_", "-").toLowerCase();
+        if(vl === want){ exact = vs[i]; break; }
+        if(!loose && vl.indexOf(pref) === 0) loose = vs[i];
+      }
+      var v = exact || loose;
+      if(v) u.voice = v;
+      u.rate = 0.95; u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---- 저장한 문장(지난번 본 문장) ---- */
+  var savedCache = null;
+  function readSaved(){
+    if(savedCache) return savedCache.slice();
+    var arr = [];
+    try{ arr = JSON.parse(lsGet(K_SAVED) || "[]"); }catch(e){ arr = []; }
+    var out = [];
+    if(Array.isArray(arr)){
+      for(var i = 0; i < arr.length; i++){
+        var it = arr[i];
+        if(it && typeof it.src === "string" && it.src.trim())
+          out.push({ src: it.src.trim(), ko: String(it.ko || ""), h: String(it.h || ""), at: Number(it.at) || 0 });
+      }
+    }
+    savedCache = out;
+    return out.slice();
+  }
+  function writeSaved(arr){
+    savedCache = arr.slice(-60);
+    lsSet(K_SAVED, JSON.stringify(savedCache));
+  }
+  function isSaved(src){
+    src = String(src || "").trim();
+    var arr = readSaved();
+    for(var i = 0; i < arr.length; i++) if(arr[i].src === src) return true;
+    return false;
+  }
+  window.pkIsSaved = isSaved;   /* 자막 목록의 ☆ 초기 상태 계산용(renderCaptions 템플릿에서 호출) */
+  function addSaved(src, ko, html){
+    src = String(src || "").trim();
+    if(!src || isSaved(src)) return false;
+    var arr = readSaved();
+    arr.push({ src: src, ko: String(ko || ""), h: String(html || ""), at: Date.now() });
+    writeSaved(arr);
+    track("save", "문장 저장");
+    return true;
+  }
+  function removeSavedBySrc(src){
+    src = String(src || "").trim();
+    var arr = readSaved(), next = arr.filter(function(x){ return x.src !== src; });
+    if(next.length === arr.length) return false;
+    writeSaved(next);
+    return true;
+  }
+  var savedExpanded = false;
+  function renderSaved(){
+    var card = document.getElementById("savedCard"),
+        list = document.getElementById("savedList"),
+        more = document.getElementById("savedMore"),
+        cnt = document.getElementById("savedCount");
+    if(!card || !list) return;
+    var arr = readSaved();
+    if(!arr.length){ card.hidden = true; list.innerHTML = ""; if(more) more.hidden = true; return; }
+    card.hidden = false;
+    if(cnt) cnt.textContent = arr.length + "개";
+    var newest = arr.slice().reverse();
+    var show = savedExpanded ? newest : newest.slice(0, 3);
+    var h = "";
+    for(var i = 0; i < show.length; i++){
+      var it = show[i], k = arr.length - 1 - i;
+      h += '<div class="sh-item" data-k="' + k + '">'
+        + '<div class="sh-txt"><div class="sh-src" lang="' + SRCLANG + '">' + escH(it.src) + '</div>'
+        + ((it.h || it.ko) ? '<div class="sh-ko">' + (it.h || escH(it.ko)) + '</div>' : '') + '</div>'
+        + '<div class="sh-btns">'
+        + '<button type="button" class="sh-ib sv-play" data-a="play" aria-label="듣기" title="듣기">🔊</button>'
+        + '<button type="button" class="sh-ib sv-del" data-a="del" aria-label="삭제" title="삭제">✕</button>'
+        + '</div></div>';
+    }
+    list.innerHTML = h;
+    if(more){
+      more.hidden = arr.length <= 3;
+      more.textContent = savedExpanded ? "접기" : ("전체 보기 (" + arr.length + "개)");
+    }
+  }
+
+  /* ---- 오늘의 쉐도잉 3문장 + 연속 출석 ---- */
+  var shList = document.getElementById("shList"),
+      shStreak = document.getElementById("shStreak"),
+      shProg = document.getElementById("shProg");
+  var checks = (function(){
+    var v = null;
+    try{ v = JSON.parse(lsGet(K_SHADOW) || "null"); }catch(e){ v = null; }
+    if(v && v.d === today && Array.isArray(v.c)) return [!!v.c[0], !!v.c[1], !!v.c[2]];
+    return [false, false, false];
+  })();
+  function readDates(){
+    var arr = [];
+    try{ arr = JSON.parse(lsGet(K_STREAK) || "[]"); }catch(e){ arr = []; }
+    if(!Array.isArray(arr)) return [];
+    var out = [];
+    for(var i = 0; i < arr.length; i++)
+      if(typeof arr[i] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(arr[i]) && out.indexOf(arr[i]) < 0) out.push(arr[i]);
+    return out.sort();
+  }
+  function writeDates(arr){
+    var sorted = arr.slice().sort(), uniq = [];
+    for(var i = 0; i < sorted.length; i++) if(uniq[uniq.length - 1] !== sorted[i]) uniq.push(sorted[i]);
+    lsSet(K_STREAK, JSON.stringify(uniq.slice(-400)));
+  }
+  function curStreak(dates){
+    var set = {}, i;
+    for(i = 0; i < dates.length; i++) set[dates[i]] = 1;
+    var cur = set[today] ? today : shiftDate(today, -1), n = 0;
+    while(set[cur]){ n++; cur = shiftDate(cur, -1); }
+    return n;
+  }
+  function syncDates(allDone){
+    var dates = readDates(), has = dates.indexOf(today) >= 0;
+    if(allDone && !has){ dates.push(today); writeDates(dates); }
+    if(!allDone && has){ writeDates(dates.filter(function(d){ return d !== today; })); }
+    return curStreak(readDates());
+  }
+  function renderShadow(){
+    if(!shList) return;
+    var h = "", i;
+    for(i = 0; i < dailyIdx.length; i++){
+      var s = POOL[dailyIdx[i]];
+      var saved = isSaved(s);
+      h += '<div class="sh-item' + (checks[i] ? " done" : "") + '" data-i="' + i + '">'
+        + '<div class="sh-txt"><div class="sh-src" lang="' + SRCLANG + '">' + escH(s) + '</div>'
+        + '<div class="sh-ko">' + capOf(s).html + '</div></div>'
+        + '<div class="sh-btns">'
+        + '<button type="button" class="sh-ib sh-play" data-a="play" data-i="' + i + '" aria-label="듣기" title="듣기">🔊</button>'
+        + '<button type="button" class="sh-ib sh-done" data-a="check" data-i="' + i + '" aria-pressed="' + (checks[i] ? "true" : "false") + '" aria-label="따라 말했어요" title="따라 말했어요">✓</button>'
+        + '<button type="button" class="sh-ib sh-save' + (saved ? " on" : "") + '" data-a="save" data-i="' + i + '" aria-pressed="' + (saved ? "true" : "false") + '" aria-label="' + (saved ? "저장 해제" : "저장") + '" title="문장 저장">' + (saved ? "★" : "☆") + '</button>'
+        + '</div></div>';
+    }
+    shList.innerHTML = h;
+    var done = (checks[0] ? 1 : 0) + (checks[1] ? 1 : 0) + (checks[2] ? 1 : 0);
+    var all = done === 3;
+    var st = syncDates(all);
+    if(shStreak){
+      if(st > 0){ shStreak.textContent = "🔥 " + st + "일째"; shStreak.className = "sh-streak"; }
+      else { shStreak.textContent = "오늘 3문장 도전!"; shStreak.className = "sh-streak zero"; }
+    }
+    if(shProg){
+      shProg.textContent = all ? "🎉 3/3 완료" : ("오늘 " + done + "/3");
+      shProg.className = "sh-prog" + (all ? " done" : "");
+    }
+  }
+  if(shList) shList.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-a]") : null;
+    if(!b) return;
+    var a = b.getAttribute("data-a"), i = Number(b.getAttribute("data-i"));
+    var s = POOL[dailyIdx[i]];
+    if(!s) return;
+    if(a === "play"){
+      speakOut(s);
+      track("shadow/play", "쉐도잉 듣기");
+      return;
+    }
+    if(a === "save"){
+      if(isSaved(s)){ removeSavedBySrc(s); track("save/delete", "저장 삭제"); try{ toast("저장을 풀었어요"); }catch(e){} }
+      else { addSaved(s, koText(s), capOf(s).html); try{ toast("저장했어요"); }catch(e){} }
+      renderShadow(); renderSaved();
+      return;
+    }
+    if(a === "check"){
+      checks[i] = !checks[i];
+      lsSet(K_SHADOW, JSON.stringify({ d: today, c: checks }));
+      renderShadow();
+      track("shadow/check", "쉐도잉 따라 말했어요");
+      if(checks[0] && checks[1] && checks[2]){
+        var st = curStreak(readDates());
+        track("shadow/done", "쉐도잉 3/3 완료");
+        try{ toast("🎉 오늘 3/3 완료!" + (st > 1 ? " " + st + "일째 이어가요!" : "")); }catch(e){}
+      }
+    }
+  });
+
+  /* ---- 지난번 본 문장: 듣기 · 삭제 · 전체 비우기 · 전체 보기 ---- */
+  var savedListEl = document.getElementById("savedList");
+  if(savedListEl) savedListEl.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-a]") : null;
+    if(!b) return;
+    var row = b.closest ? b.closest(".sh-item") : null;
+    var k = row ? Number(row.getAttribute("data-k")) : -1;
+    var arr = readSaved();
+    var it = arr[k];
+    if(!it) return;
+    if(b.getAttribute("data-a") === "play"){ speakOut(it.src); track("save/play", "저장 문장 듣기"); return; }
+    if(b.getAttribute("data-a") === "del"){
+      arr.splice(k, 1); writeSaved(arr);
+      track("save/delete", "저장 삭제");
+      try{ toast("저장한 문장을 지웠어요"); }catch(e){}
+      renderSaved(); renderShadow();
+    }
+  });
+  var savedMoreEl = document.getElementById("savedMore");
+  if(savedMoreEl) savedMoreEl.addEventListener("click", function(){
+    savedExpanded = !savedExpanded; renderSaved();
+  });
+  var savedClearEl = document.getElementById("savedClear");
+  if(savedClearEl) savedClearEl.addEventListener("click", function(){
+    if(!readSaved().length) return;
+    var ok = true;
+    try{ ok = window.confirm("저장한 문장을 모두 지울까요?"); }catch(e){ ok = true; }
+    if(!ok) return;
+    writeSaved([]);
+    track("save/clear", "저장 전체 비우기");
+    try{ toast("저장한 문장을 모두 비웠어요"); }catch(e){}
+    renderSaved(); renderShadow();
+  });
+
+  /* ---- 자막 변환 결과 한 줄 저장(☆/★) ---- */
+  var capListEl = document.getElementById("capList");
+  if(capListEl) capListEl.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest(".cap-save") : null;
+    if(!b) return;
+    var i = Number(b.getAttribute("data-save"));
+    var c = (typeof ytState !== "undefined" && ytState.captions) ? ytState.captions[i] : null;
+    if(!c) return;
+    var src = String(c.en || "").trim();
+    if(!src) return;
+    if(isSaved(src)){ removeSavedBySrc(src); track("save/delete", "저장 삭제"); try{ toast("저장을 풀었어요"); }catch(e){} }
+    else { addSaved(src, String(c.ko || "").replace(/\u2009/g, "").trim(), String(c.koHtml || "")); try{ toast("저장했어요 — 지난번 본 문장에 모여요"); }catch(e){} }
+    var nowOn = isSaved(src);
+    b.classList.toggle("on", nowOn);
+    b.setAttribute("aria-pressed", nowOn ? "true" : "false");
+    b.setAttribute("aria-label", nowOn ? "저장 해제" : "이 문장 저장");
+    b.textContent = nowOn ? "★" : "☆";
+    renderSaved(); renderShadow();
+  });
+
+  /* ---- 예시 영상으로 바로 해보기: 입력칸에 주소를 채우고 기존 변환 함수 호출 ---- */
+  window.pkTryExample = function(id){
+    var inp = document.getElementById("ytUrl");
+    if(!inp || !/^[A-Za-z0-9_-]{11}$/.test(String(id || ""))) return;
+    track("example/try", "예시 영상 바로 해보기");
+    inp.value = "https://www.youtube.com/watch?v=" + id;
+    try{ if(typeof updateAddressVerdict === "function") updateAddressVerdict(); }catch(e){}
+    try{ if(typeof loadYouTube === "function") loadYouTube(inp.value); }catch(e){}
+    try{
+      var st = document.getElementById("ytStage");
+      if(st && st.scrollIntoView) st.scrollIntoView({ behavior: "smooth", block: "start" });
+    }catch(e){}
+  };
+  (function(){
+    var btns = document.querySelectorAll(".ex-btn[data-ex-id]");
+    for(var i = 0; i < btns.length; i++){
+      btns[i].addEventListener("click", function(){
+        window.pkTryExample(this.getAttribute("data-ex-id"));
+      });
+    }
+  })();
+
+  /* ---- 홈 화면 추가 안내 1회: standalone 아니고 아직 안 본 브라우저에만 ---- */
+  (function(){
+    var g = document.getElementById("pwaGuide");
+    if(!g) return;
+    var standalone = false;
+    try{
+      if(window.navigator.standalone === true) standalone = true;
+      if(window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: minimal-ui)").matches)) standalone = true;
+    }catch(e){}
+    if(standalone || lsGet(K_PWA) === "1"){ g.hidden = true; return; }
+    g.hidden = false;
+    track("pwa-guide", "홈 화면 추가 안내");
+    var closeBtn = document.getElementById("pwaGuideClose");
+    if(closeBtn) closeBtn.addEventListener("click", function(){
+      lsSet(K_PWA, "1");
+      g.hidden = true;
+      track("pwa-guide-close", "홈 화면 추가 안내 닫기");
+    });
+  })();
+
+  renderShadow();
+  renderSaved();
+  track("shadow/today", "오늘의 쉐도잉 3문장");
+  window.__cmuRerender = renderShadow;   /* 사전이 늦게 도착하는 사이트(en)는 도착 후 한 번 더 그린다 */
 })();
 </script>
 </body>
