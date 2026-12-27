@@ -4827,7 +4827,9 @@ function buildConnected(words, entries, notes){
   /* 여러 단어가 굳어 한 덩어리로 들리는 구어 표현 (ear-phonetics) */
   var MULTI_CHUNKS = [
     { p:["check","it","out"], syl:["체","키","라","웃"], note:"<b>check it out</b>은 k·t가 이어져 <b>체키라웃</b>처럼 들려요." },
-    { p:["pick","it","up"], syl:["피","키","럽"], note:"<b>pick it up</b>은 <b>피키럽</b>처럼 한 덩어리로 들려요." }
+    { p:["pick","it","up"], syl:["피","키","럽"], note:"<b>pick it up</b>은 <b>피키럽</b>처럼 한 덩어리로 들려요." },
+    { p:["look","at","it"], syl:["루","캐","릿"], note:"<b>look at it</b>은 k와 t가 이어져 <b>루캐릿</b>처럼 들려요." },
+    { p:["tell","me"], syl:["텔","미"], note:"<b>tell me</b>는 붙여서 <b>텔미</b>처럼 들려요." }
   ];
   for (var mr=0; mr<MULTI_CHUNKS.length; mr++){
     var mc = MULTI_CHUNKS[mr];
