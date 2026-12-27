@@ -995,7 +995,7 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
     <details class="more-box">
       <summary>더 보기</summary>
       <p>영어로 말하거나 쓰면 <b>말하는 소리 그대로 단어별로 붙인 한글 발음</b>과 <b>한국어 뜻</b>이 함께 나와요.
-      조금 늘어지는 소리는 뒤에 자음·모음을 붙여 적고(앤설, 고우처럼), 단어 사이가 이어지는 <b>연음</b>과 소리 나지 않는 <b>묵음</b>까지 반영합니다. 예: Answer my question is → <b>앤설 마 퀘스션이스</b></p>
+      조금 늘어지는 소리는 뒤에 자음·모음을 붙여 적고(앤서, 고우처럼), 단어 사이가 이어지는 <b>연음</b>과 소리 나지 않는 <b>묵음</b>까지 반영합니다. 예: Answer my question is → <b>앤서 마 퀘스천이스</b></p>
     </details>
   </div>
 
@@ -1163,7 +1163,7 @@ html.pk-off .pk-zh-syl .pk-hz.pk-r::after, html.pk-off .pk-zh-syl .pk-hz.pk-l::a
       자막은 <b>여러 길로 동시에 가져와서, 가장 먼저 오는 걸</b> 써요. 한 길이 막혀도 다른 길로 오면 돼요.
       자막을 바꾸는 데 시간이 걸릴 수 있으니, 준비가 끝날 때까지 이 화면을 켜 두고 기다려 주세요.
       준비가 끝나면 <b>“준비 완료”</b>라고 알려드리고 재생 버튼이 켜져요. 그때부터 영상 위에
-      <b>앤설 마 퀘스션이스</b>처럼 들리는 소리 그대로 자막이 나와요.</p>
+      <b>앤서 마 퀘스천이스</b>처럼 들리는 소리 그대로 자막이 나와요.</p>
     </details>
     <div class="rec-box" aria-label="되는 영상 추천">
       <div class="rec-head">
@@ -4718,7 +4718,7 @@ function lookupWordInner(raw){
 
 /* ============ 말하는 그대로 표기 ============
    단어별로 붙여 적고, 조금 늘어지는 소리는 뒤에 자음·모음을 붙인다.
-   예: answer → 앤설 (서 뒤에 ㄹ), go → 고우, question → 퀘스션, is → 이스 */
+   예: answer → 앤서, go → 고우, question → 퀘스천, is → 이즈/이스 */
 var SPECIAL_SPOKEN = {
   water:["워","럴"], little:["리","럴"], better:["베","럴"], letter:["레","럴"],
   butter:["버","럴"], matter:["매","럴"], is:["이","스"],
@@ -4819,7 +4819,7 @@ function buildConnected(words, entries, notes){
      반환: 단어별로 붙인 한글 덩어리 배열.
      진짜 이어져 들리는 경우(줄여 말하기, t/d 굴리기, 구개음화, 약한 기능어)만
      붙이고, 나머지는 단어별로 띄운다. 긴 덩어리는 만들지 않는다.
-     예: answer my question is → ["앤설","마","퀘스션이스"] */
+     예: answer my question is → ["앤서","마","퀘스천이스"] */
   var items = words.map(function(w,i){ return { word:w, syl:entries[i].syl.slice() }; });
   /* 여러 단어가 굳어 한 덩어리로 들리는 구어 표현 (ear-phonetics) */
   var MULTI_CHUNKS = [
@@ -5942,7 +5942,7 @@ function render(){
   var text = input.value.trim();
   if(!text){
     current = null;
-    resultEl.innerHTML = '<p class="empty">영어 문장을 쓰거나 말하면 여기에 한글 발음과 뜻이 나와요.<br>예: <b>How are you?</b> → 하와르유 — 어떻게 지내세요?<br>예: <b>Answer my question is</b> → 앤설 마 퀘스션이스</p>';
+    resultEl.innerHTML = '<p class="empty">영어 문장을 쓰거나 말하면 여기에 한글 발음과 뜻이 나와요.<br>예: <b>How are you?</b> → 하와르유 — 어떻게 지내세요?<br>예: <b>Answer my question is</b> → 앤서 마 퀘스천이스</p>';
     return;
   }
   var a = analyze(text);
